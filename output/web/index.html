@@ -1,0 +1,632 @@
+<meta name='dash-one-writer'>
+<meta name='dash-form' content='freeform'>
+<style>
+/* VOICE: a sell-side strategist's research note: clinical, sourced, no hype.
+IDEA: a cross-asset stress monitor printout: one long index line, signal dots, breadth gauge.
+PICTURE: the 2000-2026 proxy GFSI line with every proxy CSS trigger and BofA's published trigger months.
+COLOUR and TYPE: dashboard tokens; status red only for risk-off triggers; serif for headline figures.
+LAYOUT: title + finding, four figures, range row, charts top to bottom, tables, method and caveats. */
+.g-page{max-width:1120px;margin:0 auto;font-family:var(--font-anthropic-sans);color:var(--color-fg)}
+.g-title{font-family:var(--font-anthropic-serif);font-weight:400;font-size:clamp(26px,3.2vw,40px);line-height:1.12;margin:0 0 var(--cds-gap-md);text-wrap:balance}
+.g-lede{font-size:var(--cds-font-size-heading);line-height:1.55;max-width:72ch;margin:0 0 var(--cds-gap-lg)}
+.g-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:var(--cds-gap-md);margin:0 0 var(--cds-gap-xl)}
+.g-card{background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:var(--cds-pad-lg)}
+.g-lab{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.g-kv{font-family:var(--font-anthropic-serif);font-weight:400;font-size:clamp(28px,3vw,38px);line-height:1.15;margin:4px 0}
+.g-sub{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);line-height:1.45}
+.g-range{display:flex;flex-wrap:wrap;align-items:center;gap:var(--cds-gap-sm);margin:0 0 var(--cds-gap-lg)}
+.g-range button{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--color-border-line);background:var(--color-panel);color:var(--color-fg);font:inherit;font-size:var(--cds-font-size-body);cursor:pointer}
+.g-range button[aria-pressed=true]{background:var(--color-fg);color:var(--color-bg);border-color:var(--color-fg)}
+.g-range button:focus-visible{outline:2px solid var(--color-fg);outline-offset:2px}
+.g-sec{margin:0 0 var(--cds-gap-xl)}
+.g-sec h2{font-size:var(--cds-font-size-title);font-weight:var(--cds-font-weight-medium);line-height:1.3;margin:0 0 6px}
+.g-sec h3{font-size:var(--cds-font-size-heading);font-weight:var(--cds-font-weight-medium);margin:var(--cds-gap-lg) 0 6px}
+.g-sec p{max-width:75ch;line-height:1.6;margin:6px 0}
+.g-legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);margin:6px 0 4px}
+.g-legend span{display:inline-flex;align-items:center;gap:6px}
+.g-k{display:inline-block;width:16px;height:2px;border-radius:1px;background:var(--cds-chart-muted)}
+.g-kd{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--cds-chart-status-critical)}
+.g-kb{display:inline-block;width:8px;height:12px;border-radius:2px;background:var(--cds-chart-muted)}
+.g-legend .g-band{opacity:.45}
+.g-kr{display:inline-block;width:16px;height:0;border-top:1px solid var(--cds-chart-reference)}
+.g-fig{position:relative;min-height:240px;margin-top:4px}
+.g-fig svg{display:block;width:100%;overflow:visible}
+.g-fig svg:focus-visible{outline:2px solid var(--color-fg);outline-offset:2px}
+.g-fig .g-halo{paint-order:stroke;stroke:var(--color-bg);stroke-width:4px;stroke-linejoin:round}
+.g-axis text,.g-fig .g-t{fill:var(--cds-text-secondary);font-size:var(--cds-font-size-caption);font-family:var(--font-anthropic-sans);font-variant-numeric:tabular-nums}
+.g-tip{position:absolute;top:0;left:0;pointer-events:none;background:var(--cds-surface-popover);border:1px solid var(--cds-border);box-shadow:var(--cds-shadow-popover);border-radius:8px;padding:8px 10px;font-size:12px;line-height:1.45;white-space:nowrap;z-index:3;opacity:0}
+.g-tip .g-td{color:var(--cds-text-secondary);margin-bottom:2px}
+.g-tip .g-tr{display:flex;align-items:center;gap:6px}
+.g-tip b{font-variant-numeric:tabular-nums}
+.g-tip .g-tl{color:var(--cds-text-secondary)}
+.g-note{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.g-bars{display:grid;gap:4px;margin-top:8px}
+.g-br{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) 3.2em;gap:10px;align-items:center;font-size:var(--cds-font-size-caption)}
+.g-bn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.g-bt{position:relative;height:12px}
+.g-bf{position:absolute;left:0;top:2px;height:8px;border-radius:0 4px 4px 0;background:var(--cds-chart-muted)}
+.g-bref{position:absolute;top:-3px;bottom:-3px;width:1px;background:var(--cds-chart-reference)}
+.g-bv{text-align:right;font-variant-numeric:tabular-nums}
+.g-scroll{overflow-x:auto;margin-top:8px}
+.g-tbl{border-collapse:collapse;width:100%;font-size:var(--cds-font-size-caption);font-variant-numeric:tabular-nums}
+.g-tbl th,.g-tbl td{padding:6px 8px;border-bottom:1px solid var(--color-border-line);text-align:left;vertical-align:top}
+.g-tbl th{font-weight:var(--cds-font-weight-medium);color:var(--color-fg-muted);white-space:nowrap}
+.g-tbl td.n,.g-tbl th.n{text-align:right;white-space:nowrap}
+.g-tbl tr.g-hit td{background:color-mix(in srgb,var(--cds-chart-status-critical) 8%,transparent)}
+.g-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));gap:var(--cds-gap-lg)}
+.g-page details{margin:var(--cds-gap-md) 0}
+.g-page summary{cursor:pointer;font-weight:var(--cds-font-weight-medium)}
+.g-page ol,.g-page ul{padding-left:1.3em;line-height:1.6;max-width:75ch}
+.g-page a{color:inherit}
+@media (max-width:600px){.g-br{grid-template-columns:minmax(0,9em) minmax(0,1fr) 3em}}
+.g-tu{display:inline-block;width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-bottom:10px solid var(--color-ok)}
+.g-tdn{display:inline-block;width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:10px solid var(--cds-chart-status-critical)}
+.g-rules{margin:8px 0 0;padding-left:1.3em;line-height:1.6;max-width:75ch}
+@media print{.g-range{display:none}}
+</style>
+<article class='g-page' lang='zh-CN' data-read>
+<header id='g-head'>
+<h1 class='g-title'>美银全球金融压力指数（GFSI）与临界压力信号（CSS）：用免费数据近似</h1>
+<p class='g-lede'>美银的 CSS 于 <b data-draw='bofaDate' data-source='bofa'>—</b> 触发，宽度 <b data-draw='bofaCount' data-source='bofa'>—</b>（10 天内上升超过 0.5 个标准差的成分数／成分总数）。用 31 个免费代理成分按同一规则复刻，代理宽度在同一天为 <b data-draw='dUp' data-source='daily'>—</b>/<b data-draw='dN' data-source='daily'>—</b>（<b data-draw='dShare' data-source='daily'>—</b>%）<span class='g-v-yes' hidden>，代理 CSS 同期触发。</span><span class='g-v-no' hidden>，略低于代理门槛 40%，没有正式触发；这和美银称这次是“近年来最窄的一次触发”相吻合。</span><span data-draw='dVerdict' data-source='daily triggers bofa'></span></p>
+</header>
+<section class='g-kpis' id='g-kpis'>
+<div class='g-card' id='k-gfsi'>
+<div class='g-lab'>代理 GFSI（最新）</div>
+<div class='g-kv dash-skeleton' data-draw='kGfsi' data-source='daily'></div>
+<div class='g-sub'>截至 <span data-draw='kGfsiDate' data-source='daily'>—</span>。0 表示 2000 年以来的平均压力，正值表示高于平均</div>
+</div>
+<div class='g-card' id='k-breadth'>
+<div class='g-lab'>美银触发日的代理宽度</div>
+<div class='g-kv'><span data-draw='kUp' data-source='daily'>—</span>/<span data-draw='kN' data-source='daily'>—</span></div>
+<div class='g-sub'>占可用成分的 <span data-draw='kShare' data-source='daily'>—</span>%；代理门槛 40%，美银同日为 <span data-draw='bofaCount' data-source='bofa'>—</span></div>
+</div>
+<div class='g-card' id='k-state'>
+<div class='g-lab'>代理 CSS 当前状态</div>
+<div class='g-kv'><span class='g-off' hidden>风险规避</span><span class='g-on' hidden>风险偏好</span><span class='dash-skeleton' data-draw='kState' data-source='daily'></span></div>
+<div class='g-sub'>触发后，连续 40 个交易日没有新的宽度峰值才解除</div>
+</div>
+<div class='g-card' id='k-back'>
+<div class='g-lab'>2013 年以来回测（代理）</div>
+<div class='g-kv'><span data-draw='kWithin' data-source='stats'>—</span> / <span data-draw='kDone' data-source='stats'>—</span></div>
+<div class='g-sub'>次触发时，全球股市离随后 3 个月的低点不到 5%（美银口径：16 次中 15 次）</div>
+</div>
+</section>
+<div class='g-range' role='group' aria-label='时间范围' id='g-range'>
+<span class='g-lab'>时间范围（作用于下面 6 张折线图）</span>
+<button type='button' data-range='2000' aria-pressed='true'>2000 年起</button>
+<button type='button' data-range='2013' aria-pressed='false'>2013 年起</button>
+<button type='button' data-range='2020' aria-pressed='false'>2020 年起</button>
+<button type='button' data-range='1y' aria-pressed='false'>近一年</button>
+</div>
+<section class='g-sec' id='s-two'>
+<h2>双向预警：底部信号与顶部预警</h2>
+<p>原 CSS 在下跌刚开始、宽度第一次放大时就触发，所以常落在顶部附近。改进办法是拆成两条规则：底部信号要等压力处于 3 年极端分位、股市已经急跌之后才出现；顶部预警则在股市仍贴近高点、信用压力却开始抬头时出现。参数只用 2000–2012 年选定，2013 年以后的结果是样本外。</p>
+<ul class='g-rules'>
+<li><b>底部信号：</b>近 10 个交易日内 GFSI 达到其过去 3 年分布的 85% 分位以上，且全球股市（ACWI）20 个交易日跌幅 ≥ 8%。</li>
+<li><b>顶部预警：</b>信用类成分的平均 z 分数 20 天上升 ≥ 0.3，GFSI 20 天上升 ≥ 0.1，且全球股市距 52 周高点不到 5%。</li>
+<li>每次触发后 60 个交易日内不再重复。</li>
+</ul>
+<div class='g-kpis' style='margin-top:var(--cds-gap-lg)'>
+<div class='g-card' id='k-bot'>
+<div class='g-lab'>最近一次底部信号</div>
+<div class='g-kv'><span data-draw='sBotDate' data-source='signals'>—</span></div>
+<div class='g-sub'>当时压力处于 3 年 <span data-draw='sBotPct' data-source='signals'>—</span>% 分位，全球股市 20 天涨跌 <span data-draw='sBotRet' data-source='signals'>—</span>%；之后 <span data-draw='sBotDays' data-source='signals'>—</span> 个交易日涨跌 <span data-draw='sBotUp' data-source='signals'>—</span>%</div>
+</div>
+<div class='g-card' id='k-top'>
+<div class='g-lab'>最近一次顶部预警</div>
+<div class='g-kv'><span data-draw='sTopDate' data-source='signals'>—</span></div>
+<div class='g-sub'>之后 <span data-draw='sTopDays' data-source='signals'>—</span> 个交易日内全球股市最大回撤 <span data-draw='sTopDd' data-source='signals'>—</span>%</div>
+</div>
+<div class='g-card' id='k-bhit'>
+<div class='g-lab'>底部信号离低点 5% 以内</div>
+<div class='g-kv'><span data-draw='sBotHit' data-source='sigstats'>—</span></div>
+<div class='g-sub'>2000–2026 年；随便挑一天的基准为 <span data-draw='sBotBase' data-source='sigstats'>—</span>%，原 CSS 代理为 <span data-draw='sCssHit' data-source='sigstats'>—</span></div>
+</div>
+<div class='g-card' id='k-thit'>
+<div class='g-lab'>顶部预警后 3 个月跌超 5%</div>
+<div class='g-kv'><span data-draw='sTopHit' data-source='sigstats'>—</span></div>
+<div class='g-sub'>2000–2026 年；股市在高点 5% 以内时的基准为 <span data-draw='sTopBase' data-source='sigstats'>—</span>%</div>
+</div>
+</div>
+<div class='g-legend'>
+<span><i class='g-k' data-key='0'></i>全球股市（ACWI 总回报，对数坐标）</span>
+<span><i class='g-tu'></i>底部信号</span>
+<span><i class='g-tdn'></i>顶部预警</span>
+</div>
+<div class='g-fig dash-skeleton' id='c-two' data-draw='cTwo' data-source='daily signals'></div>
+<h3>底部信号的核心条件：GFSI 在过去 3 年里的分位</h3>
+<div class='g-legend'>
+<span><i class='g-k' data-key='0'></i>GFSI 3 年分位（%）</span>
+<span><i class='g-kr'></i>85% 分位</span>
+<span><i class='g-tu'></i>底部信号</span>
+</div>
+<div class='g-fig dash-skeleton' id='c-pct' data-draw='cPct' data-source='daily signals'></div>
+<h3>与基准和原 CSS 代理的比较</h3>
+<div class='g-scroll'>
+<table class='g-tbl' id='t-sigstats' data-source='sigstats' data-row-key='rule,period'>
+<thead><tr><th data-field='rule'>规则</th><th data-field='period'>区间</th><th data-field='hit' class='n'>命中</th><th data-field='hit_pct' class='n'>命中率 %</th><th data-field='base_pct' class='n'>基准 %</th><th data-field='ret63' class='n'>之后 3 个月收益中位数 %</th><th data-field='base_ret63' class='n'>基准 %</th><th data-field='pos63' class='n'>3 个月上涨比例 %</th><th data-field='base_pos63' class='n'>基准 %</th></tr></thead>
+<tbody data-draw='tSigStats'></tbody>
+</table>
+</div>
+<p class='g-note'>命中的定义：底部信号为触发日收盘价距前后 3 个月最低收盘价不到 5%，基准是所有交易日；顶部预警为之后 3 个月内最大回撤 ≥ 5%，基准是股市距 52 周高点 5% 以内的交易日。尚未满 3 个月的信号不计入。</p>
+<p class='g-note'>顶部预警明显弱于底部信号。用 GFSI 全部特征做逻辑回归，样本外区分“3 个月内跌超 7%”的能力接近随机（AUC 约 0.5），区分底部的 AUC 约 0.75。压力在底部集中爆发，在顶部却往往还在回落，所以顶部预警适合用来降低仓位或加对冲，不宜单独用来做空。底部信号的失手集中在 2008 年、2020 年 2 月和 2022 年这类一跌再跌的熊市，同一轮下跌里接连出现第二、第三次底部信号时要格外小心。</p>
+<details>
+<summary>全部底部信号与顶部预警明细</summary>
+<div class='g-scroll'>
+<table class='g-tbl' id='t-signals' data-source='signals' data-row-key='date'>
+<thead><tr><th data-field='date'>日期</th><th data-field='kind'>类型</th><th data-field='verdict'>结果</th><th data-field='pct3y' class='n'>GFSI 3 年分位 %</th><th data-field='ret20' class='n'>ACWI 20 日涨跌 %</th><th data-field='ddhi' class='n'>距 52 周高点 %</th><th data-field='credit20' class='n'>信用压力 20 日变化</th><th data-field='g20' class='n'>GFSI 20 日变化</th><th data-field='days' class='n'>已观察交易日</th><th data-field='mdd63' class='n'>之后最大回撤 %</th><th data-field='mup63' class='n'>之后最大涨幅 %</th><th data-field='ret63' class='n'>之后涨跌 %</th><th data-field='above_low' class='n'>距前后 3 个月低点 %</th><th data-field='below_high' class='n'>距前后 3 个月高点 %</th></tr></thead>
+<tbody data-draw='tSignals'></tbody>
+</table>
+</div>
+</details>
+</section>
+<section class='g-sec' id='s-gfsi'>
+<h2>代理 GFSI：31 个压力成分 z 分数的等权平均</h2>
+<div class='g-legend'>
+<span><i class='g-k' data-key='0'></i>代理 GFSI</span>
+<span><i class='g-kd'></i>代理 CSS 触发</span>
+<span><i class='g-kb g-band' data-key='1'></i>美银公布的 CSS 触发月份</span>
+</div>
+<div class='g-fig dash-skeleton' id='c-gfsi' data-draw='cGfsi' data-source='daily triggers bofa'></div>
+<p class='g-note'>每个成分按 2000 年以来（或数据起始以来）的均值和标准差标准化。2007 年以前可用成分只有 11–22 个，那段曲线可靠性较低。</p>
+</section>
+<section class='g-sec' id='s-breadth'>
+<h2>CSS 宽度：10 天窗口内上升超过 0.5σ 的成分占比</h2>
+<div class='g-legend'>
+<span><i class='g-k' data-key='0'></i>宽度（%）</span>
+<span><i class='g-kr'></i>40% 触发门槛</span>
+<span><i class='g-kd'></i>代理 CSS 触发</span>
+<span><i class='g-kb g-band' data-key='1'></i>美银公布的 CSS 触发月份</span>
+</div>
+<div class='g-fig dash-skeleton' id='c-breadth' data-draw='cBreadth' data-source='daily triggers bofa'></div>
+<p class='g-note'>时间跨度超过 3 年时，每周只画当周最高的一天，以免日度噪音糊成一片；选“2020 年起”或“近一年”可看日度数据。</p>
+<p class='g-note'>美银的门槛约为 25%（2012 年 40 个成分中 10 个；2026-11-25 为 41 个中 11 个，是近年最窄的一次）。代理成分多为市场价格类，彼此联动更强，所以门槛校准到 40%。另需此前 40 个交易日内没有出现过 40% 以上的读数，信号才算新触发。</p>
+</section>
+<section class='g-sec' id='s-eq'>
+<h2>全球股市与触发点：多数触发出现在阶段低点附近</h2>
+<div class='g-legend'>
+<span><i class='g-k' data-key='0'></i>全球股市（ACWI 总回报，2000-01-03 = 100，对数坐标）</span>
+<span><i class='g-kd'></i>代理 CSS 触发</span>
+</div>
+<div class='g-fig dash-skeleton' id='c-eq' data-draw='cEq' data-source='daily triggers'></div>
+<p class='g-note'>2008 年 3 月以前用 55% SPY、35% EFA、10% EEM 的日度再平衡组合代替 ACWI。</p>
+</section>
+<section class='g-sec' id='s-cmp'>
+<h2>与官方免费压力指数对比（各自标准化为 z 分数）</h2>
+<div class='g-legend'>
+<span><i class='g-k' data-key='0'></i>代理 GFSI</span>
+<span><i class='g-k' data-key='1'></i>OFR 金融压力指数</span>
+<span><i class='g-k' data-key='2'></i>欧央行 CISS（欧元区）</span>
+<span><i class='g-k' data-key='3'></i>圣路易斯联储 STLFSI（周度）</span>
+</div>
+<div class='g-fig dash-skeleton' id='c-cmp' data-draw='cCmp' data-source='daily'></div>
+<p class='g-note'>按周取值，2000 年以来代理 GFSI 与 OFR FSI 的相关系数约 0.89，与 STLFSI 约 0.88，与 CISS 约 0.81。OFR FSI 由美国财政部金融研究办公室每日发布，构造方式（33 个市场变量、按信用、股票估值、融资、避险资产、波动率分类）与 GFSI 最接近，可直接当作官方免费替代品。</p>
+</section>
+<section class='g-sec' id='s-comp'>
+<h2>2026-11-25 触发日：各代理成分在 10 天窗口内的最大升幅（σ）</h2>
+<p>超过竖线（0.5σ）的成分计入宽度。美银报告点名的驱动项是美股看跌期权成交量、标普 500 与欧洲斯托克 50 的偏度、黄金和大宗商品隐含波动率、标普隐含波动率。代理里对应的看跌成交量、两地隐含波动率、黄金与铜波动率都越线了；Cboe SKEW 指数在 11/25 没越线，此后几天才明显走高。</p>
+<div class='g-legend'>
+<span><i class='g-kb' data-key='0'></i>越过 0.5σ</span>
+<span><i class='g-kb'></i>未越线</span>
+<span><i class='g-kr'></i>0.5σ</span>
+</div>
+<div class='g-bars dash-skeleton' id='c-comp' data-draw='cComp' data-source='components'></div>
+</section>
+<section class='g-sec' id='s-bofa'>
+<h2>美银公布的触发与代理信号逐一对照</h2>
+<p>2020 年 2 月至 2026 年 11 月美银共触发 9 次，是唯一完整已知的一段：代理命中 7 次，漏掉 2022 年 6 月（被 40 日静默期吞掉）和 2026 年 11 月（宽度略低于门槛），另外多出 1 次（2020 年 6 月）。2011 年 7 月和 2018 年 2 月两次没有参与校准，代理分别晚 2 天和早 2 天触发。</p>
+<div class='g-scroll'>
+<table class='g-tbl' id='t-bofa' data-source='bofa' data-row-key='month'>
+<thead><tr><th data-field='month'>月份</th><th data-field='bofa_date'>美银触发日</th><th data-field='bofa_count' class='n'>美银宽度</th><th data-field='bofa_spx_dd10' class='n'>美银：之后 10 日标普最大回撤 %</th><th data-field='proxy_trigger'>代理触发日</th><th data-field='proxy_peak_breadth' class='n'>代理当月宽度峰值</th><th data-field='note'>备注</th></tr></thead>
+<tbody data-draw='tBofa'></tbody>
+</table>
+</div>
+</section>
+<section class='g-sec' id='s-trig'>
+<h2>代理 CSS 全部触发记录与之后的市场表现</h2>
+<div class='g-scroll'>
+<table class='g-tbl' id='t-stats' data-source='stats' data-row-key='period'>
+<thead><tr><th data-field='period'>区间</th><th data-field='n' class='n'>触发次数</th><th data-field='n_done' class='n'>已满 3 个月</th><th data-field='within5' class='n'>距低点 5% 内</th><th data-field='within2_5' class='n'>2.5% 内</th><th data-field='fell5' class='n'>之后再跌超 5%</th><th data-field='spx_dd10_median' class='n'>标普 10 日最大回撤中位数 %</th><th data-field='spx_dd10_worst' class='n'>最差 %</th><th data-field='acwi_ret3m_median' class='n'>ACWI 3 个月收益中位数 %</th><th data-field='acwi_ret3m_pos' class='n'>3 个月上涨次数</th></tr></thead>
+<tbody data-draw='tStats'></tbody>
+</table>
+</div>
+<p class='g-note'>美银口径对照：2000–2012 年 15 次中 11 次预警了全球股市 5% 以上的下跌；2013–2019 年 7 次中 6 次在全球股市低点 2.5% 以内；2020 年 2 月之后的 8 次都没有出现 5% 以上的进一步下跌；过去 5 年触发后 10 个交易日标普最大回撤为 0.3%–3.9%（原文说“从未超过 3%”，与它自己列出的 3.9%、3.2%、3.1% 矛盾）。</p>
+<div class='g-scroll'>
+<table class='g-tbl' id='t-trig' data-source='triggers' data-row-key='date'>
+<thead><tr><th data-field='date'>触发日</th><th data-field='breadth' class='n'>宽度</th><th data-field='share_pct' class='n'>占比 %</th><th data-field='gfsi' class='n'>代理 GFSI</th><th data-field='bofa_month'>对应美银月份</th><th data-field='acwi_dd_3m' class='n'>ACWI 3 个月最大回撤 %</th><th data-field='acwi_ret_3m' class='n'>ACWI 3 个月收益 %</th><th data-field='spx_dd_10d' class='n'>标普 10 日最大回撤 %</th><th data-field='spx_ret_1m' class='n'>标普 1 个月收益 %</th><th data-field='near_low'>距低点 5% 内</th></tr></thead>
+<tbody data-draw='tTrig'></tbody>
+</table>
+</div>
+</section>
+<section class='g-sec' id='s-val'>
+<h2>与美银公开读数的对照</h2>
+<p>量级大体对得上：两次危机峰值和 2024 年 5 月的历史百分位都在美银读数附近，2008 年的峰值偏高。2010 年 11 月的绝对值偏低，当时美银只有 23 个成分、标准化区间也不同。跨资产隐含波动率子指数（VIX、VSTOXX、MOVE、OVX、GVZ 的平均）的绝对值比美银高，但 2026 年 3 月相对 2025 年 4 月峰值的比例接近；美银那一项还包含外汇隐含波动率，而当时外汇波动偏低。</p>
+<div class='g-scroll'>
+<table class='g-tbl' id='t-val' data-source='validation' data-row-key='when'>
+<thead><tr><th data-field='measure'>指标</th><th data-field='when'>时点</th><th data-field='bofa'>美银</th><th data-field='proxy'>代理</th><th data-field='source'>出处</th></tr></thead>
+<tbody data-draw='tVal'></tbody>
+</table>
+</div>
+</section>
+<section class='g-sec' id='s-method'>
+<h2>方法</h2>
+<ol>
+<li><b>成分清单。</b>美银 2024 年 5 月的 GFSI 周报列出了全部 42 个子成分（现为 41 个），分为风险（隐含波动率、信用和融资利差）、偏度（对冲需求）和资金流三类，覆盖股票、利率、信用、外汇、大宗商品。代理逐项寻找免费替代：30 项找到了，另加 1 项美股看跌期权成交量（本次触发的主要驱动项），12 项找不到免费数据（CDS 指数期权偏度、交叉货币基差、Tibor/Euribor−OIS、债券基差、货币基金资金流、日经与欧股偏度等）。</li>
+<li><b>标准化。</b>美银以 2000-01-03 以来的历史衡量每个成分的“压力”。代理同样用全样本均值和标准差把每个成分转成 z 分数，方向统一为“越高越紧张”。GFSI 代理 = 当日所有可用成分 z 分数的等权平均。</li>
+<li><b>CSS 宽度。</b>每天统计 z 分数比过去 10 个交易日内的最低点高出 0.5 以上的成分个数，除以当日可用成分数。</li>
+<li><b>触发规则。</b>宽度 ≥ 40%，且此前 40 个交易日内宽度从未 ≥ 40%，记为一次风险规避触发；之后只要 40 个交易日内反复出现 40% 以上的宽度，状态就一直保持。门槛和静默期在 2020–2026 年美银已知的 9 次触发上网格搜索得到；2011 年和 2018 年两次留作样本外检验。</li>
+<li><b>稳健性。</b>下表比较不同标准化方式和剔除单个成分后的结果。命中指美银 2020–2026 年已知 9 次触发中，代理在同月或前一个月也触发的次数。滚动 5 年窗口明显变差，说明用长历史标准化是关键。</li>
+</ol>
+<div class='g-scroll'>
+<table class='g-tbl' id='t-rob' data-source='robust' data-row-key='variant'>
+<thead><tr><th data-field='variant'>方案</th><th data-field='hits' class='n'>命中</th><th data-field='false_pos' class='n'>2020–2026 误报</th><th data-field='n_since2013' class='n'>2013 年以来触发次数</th><th data-field='n_2000_12' class='n'>2000–2012 触发次数</th></tr></thead>
+<tbody data-draw='tRob'></tbody>
+</table>
+</div>
+<p class='g-note'>美银口径：2013 年以来 16 次，2000–2012 年 15 次。</p>
+<h3>局限</h3>
+<ul>
+<li>约三分之一的美银成分没有免费数据，偏度和资金流两类最缺。外汇和日经、恒指、富时的波动率只能用已实现波动率代替隐含波动率，反应慢半拍。</li>
+<li>CSS 门槛和静默期是用美银公布的触发日期校准出来的，样本只有 9 次，存在过拟合风险；2022 年 6 月这类间隔很近的连续触发，代理会漏掉。</li>
+<li>美银把这个信号当作反向买入信号来用，但“离低点近”不等于“之后一定涨”：2020 年 1 月和 2022 年 8 月的代理触发之后，全球股市又跌了一大段（见上方触发记录表）。</li>
+<li>美银报告原文没有公开，本页的规则细节来自媒体转述（华尔街见闻、TokenPost、Tiger 等）以及 2010–2012 年的公开报道和一份 2024 年的周报。</li>
+</ul>
+<details>
+<summary>42 个美银成分与免费代理的逐项映射（含 11/25 与最新 z 分数）</summary>
+<div class='g-scroll'>
+<table class='g-tbl' id='t-comp' data-source='components' data-row-key='component'>
+<thead><tr><th data-field='bofa_component'>美银成分</th><th data-field='label'>中文名</th><th data-field='proxy'>免费代理</th><th data-field='quality'>贴合度</th><th data-field='pillar'>类别</th><th data-field='asset_class'>资产</th><th data-field='start'>数据起点</th><th data-field='z_1125' class='n'>11/25 z</th><th data-field='rise_1125' class='n'>10 日升幅</th><th data-field='hit_1125'>计入宽度</th><th data-field='z_latest' class='n'>最新 z</th></tr></thead>
+<tbody data-draw='tComp'></tbody>
+</table>
+</div>
+</details>
+<details>
+<summary>数据来源与出处</summary>
+<ul>
+<li>Cboe 指数历史（VIX、VIX3M、SKEW、OVX、GVZ、VXEFA 等）和 Cboe 每日期权成交统计（看跌/看涨成交量，2006 年起）。</li>
+<li>FRED（穆迪 Baa 利差、商业票据与国库券利率、汇率、STLFSI、OVX/GVZ 早期数据）；ICE BofA 信用利差在 FRED 上只剩近 3 年，所以没用。</li>
+<li>STOXX 官网 VSTOXX 历史；欧央行数据门户（欧元区 AAA 与全体国债收益率曲线、EONIA/€STR、CISS）；OFR 金融压力指数。</li>
+<li>Yahoo Finance（MOVE、股指、ETF 与汇率；非官方接口）。</li>
+<li>美银信号细节：<a href='https://wallstreetcn.com/articles/3786975'>华尔街见闻 2026-11-30</a>、<a href='https://www.tokenpost.com/news/investing/65701'>TokenPost</a>、<a href='https://www.itiger.com/news/1106705043'>Tiger Brokers</a>、<a href='https://www.cnbc.com/2012/04/12/world-stock-markets-face-riskoff-road-ahead-index.html'>CNBC 2012</a>、<a href='https://fortune.com/2010/12/03/financial-stress-index-rises/'>Fortune 2010</a>、<a href='https://www.financialresearch.gov/financial-stress-index/'>OFR FSI</a>。</li>
+</ul>
+</details>
+</section>
+</article>
+<script>
+{
+const P = d3.utcParse('%Y-%m-%d');
+const num = (v) => (v === null || v === undefined || v === '' ? NaN : +v);
+const memo = new Map();
+let range = '2000';
+function load(id, fn) {
+const r = dash.data(id);
+if (r.status !== 'ok' || !Array.isArray(r.data)) return { status: r.status, rows: null };
+const m = memo.get(id);
+if (m && m.src === r.data) return { status: 'ok', rows: m.rows };
+const rows = fn(r.data);
+memo.set(id, { src: r.data, rows });
+return { status: 'ok', rows };
+}
+const daily = () => load('daily', (a) => a.map((r) => ({
+date: r.date, d: P(r.date), gfsi: num(r.gfsi), share: num(r.share_pct), up: num(r.up), n: num(r.n),
+off: num(r.riskoff), pct: num(r.pct3y), acwi: num(r.acwi), gz: num(r.gfsi_z), oz: num(r.ofr_z), cz: num(r.ciss_z), sz: num(r.stl_z)
+})).filter((r) => r.d));
+const trigs = () => load('triggers', (a) => a.map((r) => Object.assign({}, r, { d: P(r.date) })).filter((r) => r.d));
+const bofa = () => load('bofa', (a) => a.map((r) => Object.assign({}, r, { m0: P(r.month + '-01') })).filter((r) => r.m0));
+const sigs = () => load('signals', (a) => a.map((r) => Object.assign({}, r, { d: P(r.date) })).filter((r) => r.d));
+const worst = (...s) => (s.includes('error') ? 'error' : s.find((x) => x !== 'ok') || 'ok');
+function placeholder(el, status) {
+el.classList.toggle('dash-skeleton', status === 'loading');
+if (status === 'loading') { el.replaceChildren(); return; }
+el.textContent = status === 'error' ? '数据加载失败' : '—';
+}
+function setText(el, status, text, mark) {
+if (status !== 'ok') { placeholder(el, status); return; }
+el.classList.remove('dash-skeleton');
+const s = document.createElement('span');
+for (const k in mark || {}) s.setAttribute(k, mark[k]);
+s.textContent = text;
+el.replaceChildren(s);
+}
+const enc = (v) => String(v).replace(/%/g, '%25').replace(/&/g, '%26').replace(/=/g, '%3D');
+const fx = (v, d) => (isFinite(v) ? v.toFixed(d) : '—');
+function xRange(rows) {
+const last = rows[rows.length - 1].d;
+if (range === '1y') return [d3.utcDay.offset(last, -365), last];
+return [new Date(Date.UTC(+range, 0, 1)), last];
+}
+function lineChart(el, o) {
+el.classList.remove('dash-skeleton');
+const W = Math.max(280, el.clientWidth || 640);
+const H = o.height || (W < 520 ? 230 : 290);
+const vis = o.rows.filter((r) => r.d >= o.x0 && r.d <= o.x1);
+el.replaceChildren();
+if (vis.length < 2) { el.textContent = '此范围内没有数据'; return; }
+let lo = Infinity, hi = -Infinity;
+for (const s of o.series) for (const r of vis) { const v = s.get(r); if (isFinite(v)) { lo = Math.min(lo, v); hi = Math.max(hi, v); } }
+for (const f of o.refs || []) { lo = Math.min(lo, f.v); hi = Math.max(hi, f.v); }
+const y = o.log ? d3.scaleLog().domain([lo * (o.marks ? 0.84 : 0.92), hi * (o.marks ? 1.1 : 1.06)]) : d3.scaleLinear().domain([lo, hi]).nice(5);
+const yt = o.log ? [25, 50, 100, 200, 400, 800].filter((v) => v >= y.domain()[0] && v <= y.domain()[1]) : y.ticks(5);
+const yf = o.yfmt || d3.format('.1f');
+const svg = d3.select(el).append('svg').attr('height', H).attr('role', 'img').attr('tabindex', 0).attr('aria-label', o.aria);
+const meas = (txt) => { const t = svg.append('text').attr('class', 'g-t').text(txt); const w = t.node().getComputedTextLength() || txt.length * 7; t.remove(); return w; };
+const ml = d3.max(yt, (v) => meas(yf(v))) + 10;
+let mr = 14;
+if (o.endLabels && W >= 560) mr = d3.max(o.series, (s) => meas(s.short)) + 18;
+const m = { t: 12, r: mr, b: 26, l: Math.max(30, ml) };
+const iw = W - m.l - m.r, ih = H - m.t - m.b;
+y.range([m.t + ih, m.t]);
+const x = d3.scaleUtc().domain([o.x0, o.x1]).range([m.l, m.l + iw]);
+svg.append('g').selectAll('line').data(yt).join('line').attr('x1', m.l).attr('x2', m.l + iw)
+.attr('y1', (v) => y(v)).attr('y2', (v) => y(v)).style('stroke', 'var(--cds-chart-grid)');
+svg.append('g').selectAll('text').data(yt).join('text').attr('class', 'g-t').attr('x', m.l - 6).attr('y', (v) => y(v))
+.attr('dy', '0.32em').attr('text-anchor', 'end').text((v) => yf(v));
+svg.append('line').attr('x1', m.l).attr('x2', m.l + iw).attr('y1', m.t + ih).attr('y2', m.t + ih).style('stroke', 'var(--cds-chart-axis)');
+const span = (o.x1 - o.x0) / 864e5;
+let xt, xf;
+if (span > 800) {
+const k = Math.max(1, Math.ceil(span / 365.25 / Math.max(2, Math.floor(iw / 58))));
+xt = x.ticks(d3.utcYear.every(k)); xf = d3.utcFormat('%Y');
+} else {
+const fit = Math.max(2, Math.floor(iw / 78)), months = span / 30.4;
+xt = x.ticks(d3.utcMonth.every([1, 2, 3, 6, 12].find((v) => months / v <= fit) || 12)); xf = d3.utcFormat('%Y-%m');
+}
+svg.append('g').selectAll('text').data(xt).join('text').attr('class', 'g-t').attr('y', m.t + ih + 18)
+.attr('x', (v) => x(v)).attr('text-anchor', (v, i) => (x(v) - m.l < 18 ? 'start' : m.l + iw - x(v) < 18 ? 'end' : 'middle')).text(xf);
+const bands = (o.bands || []).filter((b) => b.b >= o.x0 && b.a <= o.x1);
+svg.append('g').selectAll('rect').data(bands).join('rect').attr('x', (b) => x(b.a < o.x0 ? o.x0 : b.a)).attr('y', m.t)
+.attr('width', (b) => Math.max(3, x(b.b > o.x1 ? o.x1 : b.b) - x(b.a < o.x0 ? o.x0 : b.a))).attr('height', ih)
+.style('fill', dash.colors[1]).style('opacity', 0.22);
+const refG = [];
+for (const f of o.refs || []) {
+svg.append('line').attr('x1', m.l).attr('x2', m.l + iw).attr('y1', y(f.v)).attr('y2', y(f.v)).style('stroke', 'var(--cds-chart-reference)');
+if (f.label) refG.push(f);
+}
+o.series.forEach((s, i) => {
+const line = d3.line().defined((r) => isFinite(s.get(r))).x((r) => x(r.d)).y((r) => y(s.get(r)));
+svg.append('path').datum(vis).attr('d', line).style('fill', 'none').style('stroke', s.color)
+.style('stroke-width', o.series.length > 1 ? 1.5 : 2).style('stroke-linejoin', 'round').style('stroke-linecap', 'round');
+if (o.endLabels && W >= 560) {
+const lastR = [...vis].reverse().find((r) => isFinite(s.get(r)));
+if (lastR) s._end = y(s.get(lastR));
+}
+});
+if (o.endLabels && W >= 560) {
+const ends = o.series.filter((s) => s._end !== undefined).sort((a, b) => a._end - b._end);
+let prev = -Infinity;
+for (const s of ends) { const yy = Math.max(s._end, prev + 13); prev = yy;
+svg.append('line').attr('x1', m.l + iw + 2).attr('x2', m.l + iw + 8).attr('y1', s._end).attr('y2', yy).style('stroke', 'var(--cds-chart-axis)');
+svg.append('text').attr('class', 'g-t').attr('x', m.l + iw + 10).attr('y', yy).attr('dy', '0.32em').text(s.short); }
+}
+for (const f of refG) svg.append('text').attr('class', 'g-t g-halo').attr('x', m.l + iw - 2).attr('y', y(f.v) - 5).attr('text-anchor', 'end').text(f.label);
+const bis = d3.bisector((r) => r.d);
+const dots = (o.dots || []).filter((t) => t.d >= o.x0 && t.d <= o.x1).map((t) => {
+const r = vis[Math.min(vis.length - 1, bis.left(vis, t.d))];
+return { t, r, v: o.series[0].get(r) };
+}).filter((p) => isFinite(p.v));
+svg.append('g').selectAll('circle').data(dots).join('circle').attr('cx', (p) => x(p.r.d)).attr('cy', (p) => y(p.v)).attr('r', 4.5)
+.style('fill', 'var(--cds-chart-status-critical)').style('stroke', 'var(--color-panel)').style('stroke-width', 2);
+const marks = (o.marks || []).map((mk) => Object.assign({}, mk, { pts: mk.rows.filter((t) => t.d >= o.x0 && t.d <= o.x1).map((t) => { const r = vis[Math.min(vis.length - 1, bis.left(vis, t.d))]; return { r, v: o.series[0].get(r) }; }).filter((p) => isFinite(p.v)) }));
+const sym = d3.symbol().type(d3.symbolTriangle).size(80);
+for (const mk of marks) svg.append('g').selectAll('path').data(mk.pts).join('path').attr('d', sym)
+.attr('transform', (p) => 'translate(' + x(p.r.d) + ',' + (y(p.v) + (mk.shape === 'down' ? -12 : 12)) + ') rotate(' + (mk.shape === 'down' ? 180 : 0) + ')')
+.style('fill', mk.color).style('stroke', 'var(--color-panel)').style('stroke-width', 1.5);
+const tip = d3.select(el).append('div').attr('class', 'g-tip');
+const vl = svg.append('line').attr('y1', m.t).attr('y2', m.t + ih).style('stroke', 'var(--cds-chart-axis)').style('opacity', 0);
+const fc = svg.append('g').style('opacity', 0);
+const fcs = o.series.map((s) => fc.append('circle').attr('r', 4).style('fill', s.color).style('stroke', 'var(--color-panel)').style('stroke-width', 2));
+let cur = -1;
+const fmtD = d3.utcFormat('%Y-%m-%d');
+function show(i) {
+i = Math.max(0, Math.min(vis.length - 1, i)); cur = i;
+const r = vis[i], px = x(r.d);
+vl.attr('x1', px).attr('x2', px).style('opacity', 1); fc.style('opacity', 1);
+o.series.forEach((s, k) => { const v = s.get(r); fcs[k].attr('cx', px).attr('cy', isFinite(v) ? y(v) : -99); });
+tip.selectAll('*').remove();
+tip.append('div').attr('class', 'g-td').text(fmtD(r.d));
+o.series.forEach((s) => {
+const row = tip.append('div').attr('class', 'g-tr');
+row.append('i').attr('class', 'g-k').style('background', s.color);
+row.append('b').text(isFinite(s.get(r)) ? s.fmt(s.get(r)) : '—');
+row.append('span').attr('class', 'g-tl').text(s.label);
+});
+for (const line of (o.extra ? o.extra(r) : [])) tip.append('div').attr('class', 'g-tl').text(line);
+const hit = dots.find((p) => p.r === r);
+if (hit) tip.append('div').append('b').text('代理 CSS 触发');
+for (const mk of marks) if (mk.pts.find((p) => p.r === r)) tip.append('div').append('b').text(mk.label);
+const band = bands.find((b) => r.d >= b.a && r.d < b.b);
+if (band) tip.append('div').attr('class', 'g-tl').text('美银 CSS 触发月份：' + band.label);
+const tw = tip.node().offsetWidth, th = tip.node().offsetHeight;
+const left = px + 14 + tw > W ? px - 14 - tw : px + 14;
+tip.style('left', Math.max(0, left) + 'px').style('top', Math.max(0, m.t) + 'px').style('opacity', th ? 1 : 0);
+}
+function hide() { vl.style('opacity', 0); fc.style('opacity', 0); tip.style('opacity', 0); }
+svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', iw).attr('height', ih).style('fill', 'transparent')
+.on('pointermove', (ev) => { const [mx] = d3.pointer(ev); show(bis.center(vis, x.invert(mx))); })
+.on('pointerleave', hide);
+svg.on('focus', () => show(vis.length - 1)).on('blur', hide).on('keydown', (ev) => {
+const step = ev.shiftKey ? 21 : 1;
+if (ev.key === 'ArrowLeft') { show(cur - step); ev.preventDefault(); }
+if (ev.key === 'ArrowRight') { show(cur + step); ev.preventDefault(); }
+});
+}
+function bandsFrom(b) {
+return b.rows.map((r) => ({ a: r.m0, b: d3.utcMonth.offset(r.m0, 1), label: r.month + (r.bofa_count ? '（' + r.bofa_count + '）' : '') }));
+}
+dash.draw('cGfsi', (el) => {
+const D = daily(), T = trigs(), B = bofa();
+const st = worst(D.status, T.status, B.status);
+if (st !== 'ok') return placeholder(el, st);
+const [x0, x1] = xRange(D.rows);
+lineChart(el, {
+rows: D.rows, x0, x1, aria: '代理 GFSI 日度走势，叠加代理 CSS 触发点和美银公布的触发月份',
+series: [{ label: '代理 GFSI', short: 'GFSI', color: dash.colors[0], get: (r) => r.gfsi, fmt: (v) => v.toFixed(2) }],
+refs: [{ v: 0, label: '' }], dots: T.rows, bands: bandsFrom(B),
+extra: (r) => [isFinite(r.share) ? '宽度 ' + r.up + '/' + r.n + '（' + r.share.toFixed(1) + '%）' : '', r.off === 1 ? '代理 CSS：风险规避' : '代理 CSS：风险偏好'].filter(Boolean)
+});
+});
+dash.draw('cBreadth', (el) => {
+const D = daily(), T = trigs(), B = bofa();
+const st = worst(D.status, T.status, B.status);
+if (st !== 'ok') return placeholder(el, st);
+const [x0, x1] = xRange(D.rows);
+let rows = D.rows;
+if ((x1 - x0) / 864e5 > 1100) {
+const wk = d3.rollups(D.rows.filter((r) => isFinite(r.share)), (g) => g.reduce((a, b) => (b.share > a.share ? b : a)), (r) => +d3.utcWeek.floor(r.d));
+rows = wk.map((w) => w[1]).sort((a, b) => a.d - b.d);
+}
+lineChart(el, {
+rows, x0, x1, aria: 'CSS 宽度：10 天窗口内上升超过 0.5 个标准差的成分占比，40% 为代理触发门槛',
+series: [{ label: '宽度 %', short: '宽度', color: dash.colors[0], get: (r) => r.share, fmt: (v) => v.toFixed(1) + '%' }],
+refs: [{ v: 40, label: '' }], dots: T.rows, bands: bandsFrom(B), yfmt: d3.format('d'),
+extra: (r) => (isFinite(r.up) ? [r.up + ' / ' + r.n + ' 个成分'] : [])
+});
+});
+dash.draw('cEq', (el) => {
+const D = daily(), T = trigs();
+const st = worst(D.status, T.status);
+if (st !== 'ok') return placeholder(el, st);
+const [x0, x1] = xRange(D.rows);
+lineChart(el, {
+rows: D.rows, x0, x1, log: true, yfmt: d3.format('d'), aria: '全球股市（ACWI 总回报指数，对数坐标）与代理 CSS 触发点',
+series: [{ label: 'ACWI（2000-01-03 = 100）', short: 'ACWI', color: dash.colors[0], get: (r) => r.acwi, fmt: (v) => v.toFixed(1) }],
+dots: T.rows
+});
+});
+dash.draw('cCmp', (el) => {
+const D = daily();
+if (D.status !== 'ok') return placeholder(el, D.status);
+const [x0, x1] = xRange(D.rows);
+const wk = D.rows.filter((r, i) => i % 5 === 0 || i === D.rows.length - 1);
+const f = (v) => v.toFixed(2);
+lineChart(el, {
+rows: range === '1y' ? D.rows : wk, x0, x1, endLabels: true, aria: '代理 GFSI 与 OFR 金融压力指数、欧央行 CISS、圣路易斯联储 STLFSI 的标准化走势对比',
+series: [
+{ label: '代理 GFSI', short: '代理 GFSI', color: dash.colors[0], get: (r) => r.gz, fmt: f },
+{ label: 'OFR FSI', short: 'OFR FSI', color: dash.colors[1], get: (r) => r.oz, fmt: f },
+{ label: '欧央行 CISS', short: 'CISS', color: dash.colors[2], get: (r) => r.cz, fmt: f },
+{ label: 'STLFSI', short: 'STLFSI', color: dash.colors[3], get: (r) => r.sz, fmt: f }
+],
+refs: [{ v: 0, label: '' }]
+});
+});
+dash.draw('cComp', (el) => {
+const r = dash.data('components');
+if (r.status !== 'ok') return placeholder(el, r.status);
+el.classList.remove('dash-skeleton');
+const rows = r.data.map((d) => ({ d, v: num(d.rise_1125) })).filter((x) => isFinite(x.v)).sort((a, b) => b.v - a.v);
+const max = Math.max(0.6, d3.max(rows, (x) => x.v)) * 1.05;
+el.replaceChildren();
+for (const { d, v } of rows) {
+const row = document.createElement('div'); row.className = 'g-br';
+const nm = document.createElement('span'); nm.className = 'g-bn'; nm.textContent = d.label; nm.title = d.bofa_component;
+const tr = document.createElement('div'); tr.className = 'g-bt';
+const fill = document.createElement('div'); fill.className = 'g-bf'; fill.style.width = (v / max * 100) + '%';
+if (d.hit_1125 === '是') fill.style.background = dash.colors[0];
+const ref = document.createElement('div'); ref.className = 'g-bref'; ref.style.left = (0.5 / max * 100) + '%';
+tr.append(fill, ref);
+const val = document.createElement('span'); val.className = 'g-bv'; val.textContent = v.toFixed(2);
+val.setAttribute('data-source', 'components'); val.setAttribute('data-field', 'rise_1125'); val.setAttribute('data-where', 'component=' + enc(d.component));
+row.append(nm, tr, val);
+el.append(row);
+}
+});
+function tableBody(el, id, cols, opt) {
+const r = dash.data(id);
+if (r.status !== 'ok') { el.replaceChildren(); return; }
+let rows = r.data;
+if (opt && opt.sort) rows = [...rows].sort(opt.sort);
+el.replaceChildren();
+for (const d of rows) {
+const tr = document.createElement('tr');
+if (opt && opt.hit && opt.hit(d)) tr.className = 'g-hit';
+for (const c of cols) {
+const td = document.createElement('td');
+if (c.n) td.className = 'n';
+const v = d[c.k];
+td.textContent = v === null || v === undefined || v === '' ? '' : String(v);
+tr.append(td);
+}
+el.append(tr);
+}
+}
+dash.draw('tBofa', (el) => tableBody(el, 'bofa', [{ k: 'month' }, { k: 'bofa_date' }, { k: 'bofa_count', n: 1 }, { k: 'bofa_spx_dd10', n: 1 }, { k: 'proxy_trigger' }, { k: 'proxy_peak_breadth', n: 1 }, { k: 'note' }]));
+dash.draw('tStats', (el) => tableBody(el, 'stats', ['period', 'n', 'n_done', 'within5', 'within2_5', 'fell5', 'spx_dd10_median', 'spx_dd10_worst', 'acwi_ret3m_median', 'acwi_ret3m_pos'].map((k, i) => ({ k, n: i > 0 }))));
+dash.draw('tTrig', (el) => tableBody(el, 'triggers', ['date', 'breadth', 'share_pct', 'gfsi', 'bofa_month', 'acwi_dd_3m', 'acwi_ret_3m', 'spx_dd_10d', 'spx_ret_1m', 'near_low'].map((k) => ({ k, n: !['date', 'bofa_month', 'near_low'].includes(k) })),
+{ sort: (a, b) => (a.date < b.date ? 1 : -1), hit: (d) => !!d.bofa_month }));
+dash.draw('tRob', (el) => tableBody(el, 'robust', [{ k: 'variant' }, { k: 'hits', n: 1 }, { k: 'false_pos', n: 1 }, { k: 'n_since2013', n: 1 }, { k: 'n_2000_12', n: 1 }]));
+dash.draw('tVal', (el) => tableBody(el, 'validation', [{ k: 'measure' }, { k: 'when' }, { k: 'bofa' }, { k: 'proxy' }, { k: 'source' }]));
+dash.draw('tComp', (el) => tableBody(el, 'components', ['bofa_component', 'label', 'proxy', 'quality', 'pillar', 'asset_class', 'start', 'z_1125', 'rise_1125', 'hit_1125', 'z_latest'].map((k) => ({ k, n: ['z_1125', 'rise_1125', 'z_latest'].includes(k) }))));
+const lastOf = (id) => { const r = dash.data(id); return r.status === 'ok' && r.data.length ? { status: 'ok', row: r.data[r.data.length - 1] } : { status: r.status === 'ok' ? 'empty' : r.status }; };
+const rowWhere = (id, k, v) => { const r = dash.data(id); if (r.status !== 'ok') return { status: r.status }; const row = r.data.find((d) => d[k] === v); return row ? { status: 'ok', row } : { status: 'empty' }; };
+dash.draw('kGfsi', (el) => { const L = lastOf('daily'); setText(el, L.status, L.row ? fx(num(L.row.gfsi), 2) : '', L.row && { 'data-source': 'daily', 'data-field': 'gfsi', 'data-where': 'date=' + enc(L.row.date) }); });
+dash.draw('kGfsiDate', (el) => { const L = lastOf('daily'); setText(el, L.status, L.row ? L.row.date : '', L.row && { 'data-source': 'daily', 'data-field': 'date', 'data-where': 'date=' + enc(L.row.date) }); });
+dash.draw('kState', (el) => {
+const L = lastOf('daily');
+const box = el.parentElement;
+if (L.status !== 'ok') { placeholder(el, L.status); box.querySelectorAll('.g-off,.g-on').forEach((n) => { n.hidden = true; }); return; }
+el.classList.remove('dash-skeleton'); el.replaceChildren();
+const off = num(L.row.riskoff) === 1;
+box.querySelectorAll('.g-off').forEach((n) => { n.hidden = !off; });
+box.querySelectorAll('.g-on').forEach((n) => { n.hidden = off; });
+});
+const dayRow = () => { const L = bLast(); if (L.status !== 'ok') return { status: L.status }; const D = dash.data('daily'); if (D.status !== 'ok') return { status: D.status }; const row = D.data.find((r) => r.date === L.row.bofa_date); return row ? { status: 'ok', row } : { status: 'empty' }; };
+for (const [nm, f] of [['dUp', 'up'], ['kUp', 'up'], ['dN', 'n'], ['kN', 'n'], ['dShare', 'share_pct'], ['kShare', 'share_pct']]) dash.draw(nm, (el) => { const R = dayRow(); setText(el, R.status, R.row ? String(R.row[f]) : '', R.row && { 'data-source': 'daily', 'data-field': f, 'data-where': 'date=' + enc(R.row.date) }); });
+dash.draw('dVerdict', (el) => {
+const R = dayRow(), T = dash.data('triggers');
+const box = el.parentElement;
+el.replaceChildren();
+if (R.status !== 'ok' || T.status !== 'ok') { box.querySelectorAll('.g-v-yes,.g-v-no').forEach((n) => { n.hidden = true; }); return; }
+const day = P(R.row.date);
+const hit = T.data.some((t) => { const d = P(t.date); return d && d >= d3.utcDay.offset(day, -25) && d <= d3.utcDay.offset(day, 5); });
+box.querySelectorAll('.g-v-yes').forEach((n) => { n.hidden = !hit; });
+box.querySelectorAll('.g-v-no').forEach((n) => { n.hidden = hit; });
+});
+const bLast = () => { const r = dash.data('bofa'); if (r.status !== 'ok' || !r.data.length) return { status: r.status === 'ok' ? 'empty' : r.status }; return { status: 'ok', row: [...r.data].sort((a, b) => (a.month < b.month ? -1 : 1)).pop() }; };
+dash.draw('bofaDate', (el) => { const L = bLast(); setText(el, L.status, L.row ? L.row.bofa_date : '', L.row && { 'data-source': 'bofa', 'data-field': 'bofa_date', 'data-where': 'month=' + enc(L.row.month) }); });
+dash.draw('bofaCount', (el) => { const L = bLast(); setText(el, L.status, L.row ? String(L.row.bofa_count) : '', L.row && { 'data-source': 'bofa', 'data-field': 'bofa_count', 'data-where': 'month=' + enc(L.row.month) }); });
+const sRow = () => rowWhere('stats', 'period', '2013–2026');
+dash.draw('kWithin', (el) => { const S = sRow(); setText(el, S.status, S.row ? String(S.row.within5) : '', { 'data-source': 'stats', 'data-field': 'within5', 'data-where': 'period=' + enc('2013–2026') }); });
+dash.draw('kDone', (el) => { const S = sRow(); setText(el, S.status, S.row ? String(S.row.n_done) : '', { 'data-source': 'stats', 'data-field': 'n_done', 'data-where': 'period=' + enc('2013–2026') }); });
+const sigMarks = (S) => [{ rows: S.filter((s) => s.kind === '底部信号'), color: 'var(--color-ok)', shape: 'up', label: '底部信号' }, { rows: S.filter((s) => s.kind === '顶部预警'), color: 'var(--cds-chart-status-critical)', shape: 'down', label: '顶部预警' }];
+dash.draw('cTwo', (el) => {
+const D = daily(), S = sigs();
+const st = worst(D.status, S.status);
+if (st !== 'ok') return placeholder(el, st);
+const [x0, x1] = xRange(D.rows);
+lineChart(el, { rows: D.rows, x0, x1, log: true, yfmt: d3.format('d'), aria: '全球股市与 GFSI 代理的底部信号、顶部预警',
+series: [{ label: 'ACWI（2000-01-03 = 100）', short: 'ACWI', color: dash.colors[0], get: (r) => r.acwi, fmt: (v) => v.toFixed(1) }],
+marks: sigMarks(S.rows), extra: (r) => (isFinite(r.pct) ? ['GFSI 3 年分位 ' + r.pct + '%'] : []) });
+});
+dash.draw('cPct', (el) => {
+const D = daily(), S = sigs();
+const st = worst(D.status, S.status);
+if (st !== 'ok') return placeholder(el, st);
+const [x0, x1] = xRange(D.rows);
+lineChart(el, { rows: D.rows, x0, x1, yfmt: d3.format('d'), aria: 'GFSI 代理在过去 3 年中的分位，85% 为底部信号的门槛',
+series: [{ label: 'GFSI 3 年分位', short: '分位', color: dash.colors[0], get: (r) => r.pct, fmt: (v) => v.toFixed(0) + '%' }],
+refs: [{ v: 85, label: '' }], marks: [sigMarks(S.rows)[0]] });
+});
+dash.draw('tSigStats', (el) => tableBody(el, 'sigstats', ['rule', 'period', 'hit', 'hit_pct', 'base_pct', 'ret63', 'base_ret63', 'pos63', 'base_pos63'].map((k, i) => ({ k, n: i > 1 }))));
+dash.draw('tSignals', (el) => tableBody(el, 'signals', ['date', 'kind', 'verdict', 'pct3y', 'ret20', 'ddhi', 'credit20', 'g20', 'days', 'mdd63', 'mup63', 'ret63', 'above_low', 'below_high'].map((k, i) => ({ k, n: i > 2 })), { sort: (a, b) => (a.date < b.date ? 1 : -1) }));
+const lastSig = (kind) => { const r = dash.data('signals'); if (r.status !== 'ok') return { status: r.status }; const rows = r.data.filter((d) => d.kind === kind).sort((a, b) => (a.date < b.date ? -1 : 1)); return rows.length ? { status: 'ok', row: rows[rows.length - 1] } : { status: 'empty' }; };
+const sMark = (row, f) => ({ 'data-source': 'signals', 'data-field': f, 'data-where': 'date=' + enc(row.date) });
+for (const [nm, kind, f] of [['sBotDate', '底部信号', 'date'], ['sBotPct', '底部信号', 'pct3y'], ['sBotRet', '底部信号', 'ret20'], ['sBotDays', '底部信号', 'days'], ['sBotUp', '底部信号', 'ret63'], ['sTopDate', '顶部预警', 'date'], ['sTopDays', '顶部预警', 'days'], ['sTopDd', '顶部预警', 'mdd63']])
+dash.draw(nm, (el) => { const L = lastSig(kind); setText(el, L.status, L.row ? String(L.row[f]) : '', L.row && sMark(L.row, f)); });
+const statRow = (rule) => { const r = dash.data('sigstats'); if (r.status !== 'ok') return { status: r.status }; const row = r.data.find((d) => d.rule === rule && d.period === '2000–2026'); return row ? { status: 'ok', row } : { status: 'empty' }; };
+const stMark = (row, f) => ({ 'data-source': 'sigstats', 'data-field': f, 'data-where': 'rule=' + enc(row.rule) + '&period=' + enc(row.period) });
+for (const [nm, rule, f] of [['sBotHit', '底部信号', 'hit'], ['sBotBase', '底部信号', 'base_pct'], ['sCssHit', '原 CSS 代理（当抄底信号用）', 'hit'], ['sTopHit', '顶部预警', 'hit'], ['sTopBase', '顶部预警', 'base_pct']])
+dash.draw(nm, (el) => { const S = statRow(rule); setText(el, S.status, S.row ? String(S.row[f]) : '', S.row && stMark(S.row, f)); });
+for (const k of document.querySelectorAll('.g-page [data-key]')) {
+const c = dash.colors[+k.getAttribute('data-key')];
+if (c) k.style.background = c;
+}
+for (const b of document.querySelectorAll('.g-range button[data-range]')) {
+b.addEventListener('click', () => {
+range = b.getAttribute('data-range');
+for (const o of document.querySelectorAll('.g-range button[data-range]')) o.setAttribute('aria-pressed', String(o === b));
+for (const n of ['cTwo', 'cPct', 'cGfsi', 'cBreadth', 'cEq', 'cCmp']) dash.draw(n);
+});
+}
+}
+</script>

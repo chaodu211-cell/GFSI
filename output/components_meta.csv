@@ -1,0 +1,32 @@
+,pillar,asset_class,region,bofa_component,proxy,quality,start
+SPX implied vol,Risk,Equities,US,SP500 Imp Vol,Cboe VIX,direct,2000-01-03
+SX5E implied vol,Risk,Equities,Europe,ESTX50 Imp Vol,STOXX VSTOXX,direct,2000-01-03
+FTSE vol,Risk,Equities,Europe,FTSE Imp Vol,FTSE 100 21d realised vol,approx,2000-01-03
+Nikkei vol,Risk,Equities,Japan,Nikkei Imp Vol,Nikkei 225 21d realised vol,approx,2000-01-03
+HSI vol,Risk,Equities,EM,HSI Imp Vol,Hang Seng 21d realised vol,approx,2000-01-03
+SPX skew,Skew,Equities,US,SP500 Skew,Cboe SKEW index,approx,2000-01-03
+US equity put/call,Flow,Equities,US,Volume Flow,"Cboe equity put/call volume ratio, 5d",approx,2006-11-03
+US equity put volume,Flow,Equities,US,(US equity put volume),"Cboe equity put volume, 5d avg vs 1y avg (log)",approx,2007-05-04
+EM equity relative perf,Flow,Equities,EM,Equity Fund Flow EM,EEM vs SPY 21d relative return (inverted),weak,2003-05-14
+USD rates implied vol,Risk,Rates,US,Int Rate Imp Vol USD,ICE BofA MOVE,direct,2002-11-12
+EUR rates vol,Risk,Rates,Europe,Int Rate Imp Vol EUR,Euro AAA 10y yield 21d realised vol (ECB),approx,2004-09-28
+USD bills vs policy rate,Risk,Rates,US,Govt-OIS USD,Fed funds minus 4w T-bill,approx,2001-07-31
+USD funding spread,Risk,Rates,US,Libor-OIS USD,3m AA financial CP minus 3m T-bill (TED-like),approx,2000-01-03
+EUR bills vs policy rate,Risk,Rates,Europe,Govt-OIS EUR,EONIA/ESTR minus euro AAA 3m yield (ECB),approx,2004-09-07
+US IG credit spread,Risk,Credit,US,IG Corp CDS USD,Moody's Baa - 10y UST,approx,2000-01-03
+US HY credit,Risk,Credit,US,HY Corp CDS USD,HYG vs IEF duration-hedged excess-return drawdown,approx,2007-05-10
+EUR IG credit,Risk,Credit,Europe,IG Corp CDS EUR,IEAC vs IBGM duration-hedged excess-return drawdown,approx,2009-04-06
+EUR HY credit,Risk,Credit,Europe,HY Corp CDS EUR,IHYG vs IBGM duration-hedged excess-return drawdown,approx,2010-10-04
+EM sovereign IG,Risk,Credit,EM,IG Foreign Sovrn Bond Spread,EMB vs IEF duration-hedged excess-return drawdown,approx,2008-01-22
+EM sovereign HY,Risk,Credit,EM,Sub IG Foreign Sovrn Bond Spread,EMHY vs IEF duration-hedged excess-return drawdown,approx,2012-05-03
+Euro periphery spread,Risk,Credit,Europe,Euro member Bond Spread,Euro area all-issuer minus AAA 10y yield (ECB),direct,2004-09-07
+EURUSD vol,Risk,FX,Europe,EURUSD Imp Vol,EURUSD 21d realised vol,approx,2000-01-03
+GBPUSD vol,Risk,FX,Europe,GBPUSD Imp Vol,GBPUSD 21d realised vol,approx,2003-12-23
+USDJPY vol,Risk,FX,Japan,USDJPY Imp Vol,USDJPY 21d realised vol,approx,2000-01-03
+USDJPY yen-call demand,Skew,FX,Japan,USDJPY Skew,USDJPY % below 63d high (yen strength),weak,2000-01-03
+AUDJPY yen-call demand,Skew,FX,Japan,AUDJPY Skew,AUDJPY % below 63d high,weak,2003-12-05
+EURJPY yen-call demand,Skew,FX,Japan,EURJPY Skew,EURJPY % below 63d high,weak,2003-01-29
+Crude implied vol,Risk,Commodities,Global,Comdty Imp Vol Crude,Cboe OVX,direct,2007-05-10
+Gold implied vol,Risk,Commodities,Global,Comdty Imp Vol Gold,Cboe GVZ,direct,2008-06-03
+Copper vol,Risk,Commodities,Global,Comdty Imp Vol Copper,COMEX copper 21d realised vol,approx,2000-09-22
+HY ETF turnover,Flow,Credit,US,HY Bond Flow,"HYG+JNK $ volume, 5d avg vs 1y avg (log)",weak,2007-10-08
