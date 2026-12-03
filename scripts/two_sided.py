@@ -87,7 +87,7 @@ if __name__ == '__main__':
     # walk-forward: re-select the rule every year using only earlier data (same grid and score as the calibration)
     Bc, Tc = C.grids(X)
     for rule, cands, kind in [('底部信号', Bc, 'bottom'), ('顶部预警', Tc, 'top')]:
-        sig, picks = C.walk_forward(cands, R, kind, X.index)
+        sig, picks = C.walk_forward(cands, R, kind, X)
         add(rule, f'滚动前推 2013–{last_year}', sig, kind)
     ST = pd.DataFrame(stat)
     ST.to_csv(os.path.join(WEB, 'sigstats.csv'), index=False)

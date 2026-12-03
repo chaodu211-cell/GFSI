@@ -25,7 +25,7 @@ if __name__ == '__main__':
     B, T = C.grids(X)
     for kind, cands in [('bottom', B), ('top', T)]:
         for lab, yrs in [('全部历史（扩展窗口）', None), ('最近 10 年（滚动窗口）', 10)]:
-            sig, picks = C.walk_forward(cands, R, kind, X.index, years=yrs)
+            sig, picks = C.walk_forward(cands, R, kind, X, years=yrs)
             o = C.outcome(R, sig, kind)
             out.append(dict(item='底部信号' if kind == 'bottom' else '顶部预警', window=lab, n=o['n'], hit=f"{o['hits']}/{o['n']}",
                             hit_pct=round(o['hit'] * 100) if o['n'] else None, ret63=round(o['ret63'], 1) if o['n'] else None,

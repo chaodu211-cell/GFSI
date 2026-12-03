@@ -10,10 +10,14 @@ Everything below was fixed before the first run and is not tuned on 2013+ result
                       c in {.2,.3,.4}, k in {0,.1,.2}, q in {3,5,8}
                    B: GFSI 20d change >= k, market within q% of its 52-week high; k in {.2,.3,.4}, q in {3,5,8}
   * cooldown 60 trading days for every rule
-  * selection      highest in-sample score among rules with at least 8 in-sample signals;
-                   bottom: hit + 0.5*pos63 + median ret63/20; top: hit - median ret63/20
-                   (the first run used a soft -0.3 penalty for <8 signals and picked a rule with a single in-sample
-                   signal; that was replaced by this hard minimum before looking further)
+  * selection      highest in-sample score; bottom: hit + 0.5*pos63 + median ret63/20; top: hit - median ret63/20,
+                   where each statistic is shrunk toward the training window's base rate as if the rule had K_SHRINK
+                   extra signals behaving like random days: x = (n*x_rule + K*x_base)/(n + K). Few signals are pulled
+                   strongly toward "random", many signals barely (trade-off between quality and number of signals).
+                   History: the first run used a soft -0.3 penalty for <8 signals and picked a rule with one in-sample
+                   signal; it was replaced by a hard minimum of 8 signals, and later by this shrinkage (K=10, set from
+                   the rule's frequency of ~0.7 signals a year, before comparing out-of-sample results; see tradeoff.py).
+                   With K=10 the selected rules are the same as with the hard minimum.
   * in-sample 2000-2012; simple out-of-sample 2013+; walk-forward: for each year Y >= 2013 the rule is re-selected
     with signals dated at least 64 trading days before 1 January of Y, and only its year-Y signals are kept.
 """
@@ -73,13 +77,29 @@ def outcome(R, dates, kind):
                 ret63=r.ret63.median() if len(r) else np.nan, pos63=(r.ret63 > 0).mean() if len(r) else np.nan)
 
 
-MIN_N = 8
+K_SHRINK = 10
 
 
-def score(o, kind):
-    if o['n'] < MIN_N:
-        return -9 + o['n'] / 100          # ineligible; only breaks ties if nothing reaches MIN_N
-    return o['hit'] + (0.5 * o['pos63'] + o['ret63'] / 20 if kind == 'bottom' else -o['ret63'] / 20)
+def base_rates(R, X, kind, start=None, end=None):
+    """hit rate, share of positive 3-month returns and median 3-month return of ordinary days in the window
+    (all days for bottoms; days within 5% of the 52-week high for tops)"""
+    r = R.loc[start:end].dropna(subset=['ret63', 'above_low'])
+    if kind == 'top' and X is not None:
+        r = r[X['ddhi'].reindex(r.index) >= -5]
+    hit = (r.above_low < BOT_HIT) if kind == 'bottom' else (r.mdd63 <= -TOP_HIT)
+    return dict(hit=hit.mean(), pos63=(r.ret63 > 0).mean(), ret63=r.ret63.median())
+
+
+def score(o, kind, base=None, k=None):
+    k = K_SHRINK if k is None else k
+    n = o['n']
+    if base is None or n + k == 0:
+        if n == 0: return -9
+        h, p, r = o['hit'], o['pos63'], o['ret63']
+    else:
+        sh = lambda x, b: (n * (x if n else 0) + k * b) / (n + k)
+        h, p, r = sh(o['hit'], base['hit']), sh(o['pos63'], base['pos63']), sh(o['ret63'], base['ret63'])
+    return h + 0.5 * p + r / 20 if kind == 'bottom' else h - r / 20
 
 
 def grids(X):
@@ -97,22 +117,26 @@ def window(dates, a=None, b=None):
     return d
 
 
-def select(cands, R, kind, end, start=None):
+def select(cands, R, kind, end, start=None, X=None):
+    base = base_rates(R, X, kind, start, end)
     best, best_s = None, -1e9
     for key, sig in cands.items():
-        s = score(outcome(R, window(sig, start, end), kind), kind)
+        s = score(outcome(R, window(sig, start, end), kind), kind, base)
         if s > best_s:
             best, best_s = key, s
     return best, best_s
 
 
-def walk_forward(cands, R, kind, idx, years=None, first=2013):
-    """re-select every year using signals before that year (all history, or only the last `years` years)"""
+def walk_forward(cands, R, kind, X, years=None, first=2013):
+    """re-select every year using signals before that year (all history, or only the last `years` years).
+    X: the features frame (or just its index, then top base rates use all days)"""
+    idx = X.index if isinstance(X, pd.DataFrame) else X
+    XX = X if isinstance(X, pd.DataFrame) else None
     picks, sigs = [], []
     for Y in range(first, idx[-1].year + 1):
         start = pd.Timestamp(f'{Y}-01-01')
         cut = idx[max(0, idx.searchsorted(start) - 64)]
-        key, s = select(cands, R, kind, cut, None if years is None else pd.Timestamp(f'{Y - years}-01-01'))
+        key, s = select(cands, R, kind, cut, None if years is None else pd.Timestamp(f'{Y - years}-01-01'), XX)
         ys = window(cands[key], start, pd.Timestamp(f'{Y}-12-31'))
         picks.append(dict(kind=kind, year=Y, rule=str(key[1:]), n_year=len(ys)))
         sigs += list(ys)
@@ -125,11 +149,12 @@ if __name__ == '__main__':
     out = {}
     rows = []
     for kind, cands in [('bottom', B), ('top', T)]:
-        key, s = select(cands, R, kind, IS_END)
+        key, s = select(cands, R, kind, IS_END, None, X)
         out[kind] = key
+        base_is = base_rates(R, X, kind, None, IS_END)
         for k2, sig in cands.items():
             a = outcome(R, window(sig, b=IS_END), kind); b = outcome(R, window(sig, OS_START), kind)
-            rows.append(dict(kind=kind, rule=str(k2[1:]), score_is=round(score(a, kind), 3), n_is=a['n'], hit_is=a['hit'],
+            rows.append(dict(kind=kind, rule=str(k2[1:]), score_is=round(score(a, kind, base_is), 3), n_is=a['n'], hit_is=a['hit'],
                              ret63_is=a['ret63'], n_os=b['n'], hit_os=b['hit'], ret63_os=b['ret63'], chosen=k2 == key))
     G = pd.DataFrame(rows)
     G.to_csv(os.path.join(bp.OUT, 'two_sided_grid.csv'), index=False)
@@ -139,7 +164,7 @@ if __name__ == '__main__':
     print('\nSELECTED:', out)
     wf_rows = []; picks_all = []
     for kind, cands in [('bottom', B), ('top', T)]:
-        sig, picks = walk_forward(cands, R, kind, X.index)
+        sig, picks = walk_forward(cands, R, kind, X)
         picks_all.append(picks)
         o = outcome(R, sig, kind)
         wf_rows.append(dict(kind=kind, **o))
