@@ -63,7 +63,10 @@ LAYOUT: title + finding, four figures, range row, charts top to bottom, tables, 
 .g-tuf{border-bottom-color:var(--cds-chart-muted)}
 .g-tdn{display:inline-block;width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:10px solid var(--cds-chart-status-critical)}
 .g-rules{margin:8px 0 0;padding-left:1.3em;line-height:1.6;max-width:75ch}
-@media print{.g-range{display:none}}
+.g-slider{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;align-items:center;margin:10px 0 var(--cds-gap-lg);font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.g-slider .g-sl-lab{grid-column:1/-1;color:var(--color-fg)}
+.g-slider input[type=range]{width:100%;min-height:28px;accent-color:var(--cds-chart-1)}
+@media print{.g-range{display:none}.g-slider{display:none}}
 </style>
 <article class='g-page' lang='zh-CN' data-read>
 <header id='g-head'>
@@ -94,10 +97,8 @@ LAYOUT: title + finding, four figures, range row, charts top to bottom, tables, 
 </section>
 <div class='g-range' role='group' aria-label='时间范围' id='g-range'>
 <span class='g-lab'>时间范围（作用于下面 6 张折线图）</span>
-<button type='button' data-range='2000' aria-pressed='true'>2000 年起</button>
-<button type='button' data-range='2013' aria-pressed='false'>2013 年起</button>
-<button type='button' data-range='2020' aria-pressed='false'>2020 年起</button>
-<button type='button' data-range='1y' aria-pressed='false'>近一年</button>
+<button type='button' data-range='is' aria-pressed='false'>样本内（2000–2012）</button>
+<button type='button' data-range='os' aria-pressed='true'>样本外（2013 年起）</button>
 </div>
 <section class='g-sec' id='s-two'>
 <h2>双向预警：纳斯达克的底部信号与顶部预警</h2>
@@ -105,6 +106,7 @@ LAYOUT: title + finding, four figures, range row, charts top to bottom, tables, 
 <ul class='g-rules'>
 <li><b>底部信号：</b>近 10 个交易日内 GFSI 达到其过去 3 年分布的 80% 分位以上，且纳指 20 个交易日跌幅 ≥ 8%。</li>
 <li><b>趋势过滤：</b>如果近 126 个交易日（约半年）内已经出现过底部候选信号，而纳指现在比那次还低，说明上次抄底失败、下跌趋势还在，这次不发信号。专门用来去掉熊市里接连出现的假底部。</li>
+<li><b>85% 门槛新增的底部点（红框绿三角）：</b>同样的规则把分位门槛提高到 85% 时，与 80% 信号不是同一次（相隔超过 5 个交易日）的点。它们出现得更晚、更贴近底部，可作加仓参考；历史上只有 3 次，样本太少，未做统计检验。</li>
 <li><b>顶部预警：</b>GFSI 20 天上升 ≥ 0.2，且纳指距 52 周高点不到 5%。</li>
 <li>每次触发后 60 个交易日内不再重复。</li>
 </ul>
@@ -133,10 +135,12 @@ LAYOUT: title + finding, four figures, range row, charts top to bottom, tables, 
 <div class='g-legend'>
 <span><i class='g-k' data-key='0'></i>纳斯达克综合指数（对数坐标）</span>
 <span><i class='g-tu'></i>底部信号</span>
+<span><svg width='12' height='11' aria-hidden='true'><path d='M6 1.5 L10.8 10 L1.2 10 Z' style='fill:var(--color-ok);stroke:var(--cds-chart-status-critical);stroke-width:1.6'/></svg>85% 门槛新增的底部点</span>
 <span><i class='g-tu g-tuf'></i>被趋势过滤的底部信号</span>
 <span><i class='g-tdn'></i>顶部预警</span>
 </div>
 <div class='g-fig dash-skeleton' id='c-two' data-draw='cTwo' data-source='daily signals'></div>
+<div class='g-slider' id='g-slider' data-draw='tSlider' data-source='daily'></div>
 <h3>底部信号的核心条件：GFSI 在过去 3 年里的分位</h3>
 <div class='g-legend'>
 <span><i class='g-k' data-key='0'></i>GFSI 3 年分位（%）</span>
@@ -300,7 +304,8 @@ LAYOUT: title + finding, four figures, range row, charts top to bottom, tables, 
 const P = d3.utcParse('%Y-%m-%d');
 const num = (v) => (v === null || v === undefined || v === '' ? NaN : +v);
 const memo = new Map();
-let range = '2000';
+let range = 'os';
+let win = [0, 1];
 function load(id, fn) {
 const r = dash.data(id);
 if (r.status !== 'ok' || !Array.isArray(r.data)) return { status: r.status, rows: null };
@@ -333,10 +338,13 @@ el.replaceChildren(s);
 }
 const enc = (v) => String(v).replace(/%/g, '%25').replace(/&/g, '%26').replace(/=/g, '%3D');
 const fx = (v, d) => (isFinite(v) ? v.toFixed(d) : '—');
-function xRange(rows) {
+function baseRange(rows) {
 const last = rows[rows.length - 1].d;
-if (range === '1y') return [d3.utcDay.offset(last, -365), last];
-return [new Date(Date.UTC(+range, 0, 1)), last];
+return range === 'is' ? [new Date(Date.UTC(2000, 0, 1)), new Date(Date.UTC(2012, 11, 31))] : [new Date(Date.UTC(2013, 0, 1)), last];
+}
+function xRange(rows) {
+const [a, b] = baseRange(rows);
+return [new Date(+a + win[0] * (b - a)), new Date(+a + win[1] * (b - a))];
 }
 function lineChart(el, o) {
 el.classList.remove('dash-skeleton');
@@ -367,7 +375,7 @@ svg.append('g').selectAll('text').data(yt).join('text').attr('class', 'g-t').att
 svg.append('line').attr('x1', m.l).attr('x2', m.l + iw).attr('y1', m.t + ih).attr('y2', m.t + ih).style('stroke', 'var(--cds-chart-axis)');
 const span = (o.x1 - o.x0) / 864e5;
 let xt, xf;
-if (span > 800) {
+if (span > 1500) {
 const k = Math.max(1, Math.ceil(span / 365.25 / Math.max(2, Math.floor(iw / 58))));
 xt = x.ticks(d3.utcYear.every(k)); xf = d3.utcFormat('%Y');
 } else {
@@ -413,7 +421,7 @@ const marks = (o.marks || []).map((mk) => Object.assign({}, mk, { pts: mk.rows.f
 const sym = d3.symbol().type(d3.symbolTriangle).size(80);
 for (const mk of marks) svg.append('g').selectAll('path').data(mk.pts).join('path').attr('d', sym)
 .attr('transform', (p) => 'translate(' + x(p.r.d) + ',' + (y(p.v) + (mk.shape === 'down' ? -12 : 12)) + ') rotate(' + (mk.shape === 'down' ? 180 : 0) + ')')
-.style('fill', mk.color).style('stroke', 'var(--color-panel)').style('stroke-width', 1.5);
+.style('fill', mk.color).style('stroke', mk.stroke || 'var(--color-panel)').style('stroke-width', mk.stroke ? 2 : 1.5);
 const tip = d3.select(el).append('div').attr('class', 'g-tip');
 const vl = svg.append('line').attr('y1', m.t).attr('y2', m.t + ih).style('stroke', 'var(--cds-chart-axis)').style('opacity', 0);
 const fc = svg.append('g').style('opacity', 0);
@@ -503,7 +511,7 @@ const [x0, x1] = xRange(D.rows);
 const wk = D.rows.filter((r, i) => i % 5 === 0 || i === D.rows.length - 1);
 const f = (v) => v.toFixed(2);
 lineChart(el, {
-rows: range === '1y' ? D.rows : wk, x0, x1, endLabels: true, aria: '代理 GFSI 与 OFR 金融压力指数、欧央行 CISS、圣路易斯联储 STLFSI 的标准化走势对比',
+rows: (x1 - x0) / 864e5 < 800 ? D.rows : wk, x0, x1, endLabels: true, aria: '代理 GFSI 与 OFR 金融压力指数、欧央行 CISS、圣路易斯联储 STLFSI 的标准化走势对比',
 series: [
 { label: '代理 GFSI', short: '代理 GFSI', color: dash.colors[0], get: (r) => r.gz, fmt: f },
 { label: 'OFR FSI', short: 'OFR FSI', color: dash.colors[1], get: (r) => r.oz, fmt: f },
@@ -591,7 +599,7 @@ dash.draw('bofaCount', (el) => { const L = bLast(); setText(el, L.status, L.row 
 const sRow = () => { const r = dash.data('stats'); if (r.status !== 'ok') return { status: r.status }; const row = r.data.find((d) => String(d.period).startsWith('2013–')); return row ? { status: 'ok', row } : { status: 'empty' }; };
 dash.draw('kWithin', (el) => { const S = sRow(); setText(el, S.status, S.row ? String(S.row.within5) : '', S.row && { 'data-source': 'stats', 'data-field': 'within5', 'data-where': 'period=' + enc(S.row.period) }); });
 dash.draw('kDone', (el) => { const S = sRow(); setText(el, S.status, S.row ? String(S.row.n_done) : '', S.row && { 'data-source': 'stats', 'data-field': 'n_done', 'data-where': 'period=' + enc(S.row.period) }); });
-const sigMarks = (S) => [{ rows: S.filter((s) => s.kind === '底部信号'), color: 'var(--color-ok)', shape: 'up', label: '底部信号' }, { rows: S.filter((s) => s.kind === '顶部预警'), color: 'var(--cds-chart-status-critical)', shape: 'down', label: '顶部预警' }, { rows: S.filter((s) => s.kind === '被过滤的底部信号'), color: 'var(--cds-chart-muted)', shape: 'up', label: '被趋势过滤的底部信号' }];
+const sigMarks = (S) => [{ rows: S.filter((s) => s.kind === '底部信号'), color: 'var(--color-ok)', shape: 'up', label: '底部信号' }, { rows: S.filter((s) => s.kind === '顶部预警'), color: 'var(--cds-chart-status-critical)', shape: 'down', label: '顶部预警' }, { rows: S.filter((s) => s.kind === '被过滤的底部信号'), color: 'var(--cds-chart-muted)', shape: 'up', label: '被趋势过滤的底部信号' }, { rows: S.filter((s) => s.kind === '85% 门槛新增底部'), color: 'var(--color-ok)', stroke: 'var(--cds-chart-status-critical)', shape: 'up', label: '85% 门槛新增的底部点' }];
 dash.draw('cTwo', (el) => {
 const D = daily(), S = sigs();
 const st = worst(D.status, S.status);
@@ -608,7 +616,7 @@ if (st !== 'ok') return placeholder(el, st);
 const [x0, x1] = xRange(D.rows);
 lineChart(el, { rows: D.rows, x0, x1, yfmt: d3.format('d'), aria: 'GFSI 代理在过去 3 年中的分位，80% 为底部信号的门槛',
 series: [{ label: 'GFSI 3 年分位', short: '分位', color: dash.colors[0], get: (r) => r.pct, fmt: (v) => v.toFixed(0) + '%' }],
-refs: [{ v: 80, label: '' }], marks: [sigMarks(S.rows)[0]] });
+refs: [{ v: 80, label: '' }], marks: [sigMarks(S.rows)[0], sigMarks(S.rows)[3]] });
 });
 dash.draw('tSigStats', (el) => tableBody(el, 'sigstats', ['rule', 'period', 'hit', 'hit_pct', 'base_pct', 'ret63', 'base_ret63', 'pos63', 'base_pos63'].map((k, i) => ({ k, n: i > 1 }))));
 dash.draw('tSignals', (el) => tableBody(el, 'signals', ['date', 'kind', 'verdict', 'pct3y', 'ret20', 'ddhi', 'credit20', 'g20', 'days', 'mdd63', 'mup63', 'ret63', 'above_low', 'below_high'].map((k, i) => ({ k, n: i > 2 })), { sort: (a, b) => (a.date < b.date ? 1 : -1) }));
@@ -620,15 +628,37 @@ const statRow = (rule, pre) => { const r = dash.data('sigstats'); if (r.status !
 const stMark = (row, f) => ({ 'data-source': 'sigstats', 'data-field': f, 'data-where': 'rule=' + enc(row.rule) + '&period=' + enc(row.period) });
 for (const [nm, rule, f] of [['sBotHit', '底部信号', 'hit'], ['sBotBase', '底部信号', 'base_pct'], ['sCssHit', '原 CSS 代理（当抄底信号用）', 'hit'], ['sTopHit', '顶部预警', 'hit'], ['sTopBase', '顶部预警', 'base_pct']])
 dash.draw(nm, (el) => { const S = statRow(rule, '2013–'); setText(el, S.status, S.row ? String(S.row[f]) : '', S.row && stMark(S.row, f)); });
+const CHARTS = ['cTwo', 'cPct', 'cGfsi', 'cBreadth', 'cEq', 'cCmp'];
+dash.draw('tSlider', (el) => {
+const D = daily();
+if (D.status !== 'ok') return placeholder(el, D.status);
+el.classList.remove('dash-skeleton'); el.replaceChildren();
+const [a, b] = baseRange(D.rows), fmt = d3.utcFormat('%Y-%m-%d'), at = (f) => new Date(+a + f * (b - a));
+const lab = document.createElement('div'); lab.className = 'g-sl-lab';
+const show = () => { lab.textContent = '时间滑块：显示 ' + fmt(at(win[0])) + ' 至 ' + fmt(at(win[1])) + '（作用于下面全部折线图）'; };
+let raf = 0;
+const redraw = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { for (const n of CHARTS) dash.draw(n); }); };
+const make = (k, name) => {
+const t = document.createElement('span'); t.textContent = name;
+const i = document.createElement('input'); i.type = 'range'; i.min = '0'; i.max = '1000'; i.step = '1'; i.value = String(Math.round(win[k] * 1000)); i.setAttribute('aria-label', name);
+i.addEventListener('input', () => {
+let v = +i.value / 1000;
+if (k === 0) v = Math.min(v, win[1] - 0.02); else v = Math.max(v, win[0] + 0.02);
+win[k] = v; i.value = String(Math.round(v * 1000)); show(); redraw();
+});
+el.append(t, i);
+};
+el.append(lab); make(0, '起点'); make(1, '终点'); show();
+});
 for (const k of document.querySelectorAll('.g-page [data-key]')) {
 const c = dash.colors[+k.getAttribute('data-key')];
 if (c) k.style.background = c;
 }
 for (const b of document.querySelectorAll('.g-range button[data-range]')) {
 b.addEventListener('click', () => {
-range = b.getAttribute('data-range');
+range = b.getAttribute('data-range'); win = [0, 1];
 for (const o of document.querySelectorAll('.g-range button[data-range]')) o.setAttribute('aria-pressed', String(o === b));
-for (const n of ['cTwo', 'cPct', 'cGfsi', 'cBreadth', 'cEq', 'cCmp']) dash.draw(n);
+for (const n of ['tSlider', ...CHARTS]) dash.draw(n);
 });
 }
 }

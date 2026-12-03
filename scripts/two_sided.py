@@ -30,6 +30,13 @@ def build():
     return F, Z, R, X, raw, bot, top, css
 
 
+def extra85(X, bot, gap=5):
+    """bottom signals of the same rule at the 85th percentile that are not the same episode as an 80% signal"""
+    s85 = C.trend_filter(L.first_days((X.pmax10 >= 0.85) & (X.ret20 <= -RULES['bottom']['ret20']), C.COOLDOWN), X, RULES['bottom']['filter'])
+    pos = {d: i for i, d in enumerate(X.index)}
+    return pd.DatetimeIndex([d for d in s85 if all(abs(pos[d] - pos[b]) > gap for b in bot)])
+
+
 def partial(F, d, h=63):
     p = F['px']; i = p.index.get_loc(d); w = p.iloc[i:i + h + 1]
     return (w.min() / p.iloc[i] - 1) * 100, (w.max() / p.iloc[i] - 1) * 100, (w.iloc[-1] / p.iloc[i] - 1) * 100, len(w) - 1
@@ -44,8 +51,9 @@ if __name__ == '__main__':
     F, Z, R, X, raw, bot, top, css = build()
     last_year = F.index[-1].year
     filtered = raw.difference(bot)
+    add85 = extra85(X, bot)
     rows = []
-    for kind, dates in [('底部信号', bot), ('被过滤的底部信号', filtered), ('顶部预警', top)]:
+    for kind, dates in [('底部信号', bot), ('85% 门槛新增底部', add85), ('被过滤的底部信号', filtered), ('顶部预警', top)]:
         for d in dates:
             r = R.loc[d]; x = X.loc[d]
             done = not np.isnan(r['mdd63'])
