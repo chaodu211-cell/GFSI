@@ -28,7 +28,7 @@ AUDJPY yen-call demand,澳元/日元 回撤（套息平仓）,AUDJPY Skew,澳元
 EURJPY yen-call demand,欧元/日元 回撤,EURJPY Skew,欧元/日元 距 63 日高点跌幅,弱近似,偏度/对冲,外汇,2003-01-29,0.84,0.39,,0.22
 Crude implied vol,原油 隐含波动率,Comdty Imp Vol Crude,Cboe OVX,同一指标,风险,大宗商品,2007-05-10,0.49,0.00,,0.20
 Gold implied vol,黄金 隐含波动率,Comdty Imp Vol Gold,Cboe GVZ,同一指标,风险,大宗商品,2008-06-03,2.40,1.66,是,1.31
-Copper vol,铜 波动率,Comdty Imp Vol Copper,COMEX 铜 21日已实现波动率,近似,风险,大宗商品,2000-09-22,0.58,0.74,是,1.09
+Copper vol,铜 波动率,Comdty Imp Vol Copper,COMEX 铜 21日已实现波动率,近似,风险,大宗商品,2000-09-22,0.58,0.74,是,0.91
 HY ETF turnover,高收益债 ETF 成交额,HY Bond Flow,HYG+JNK 成交额（5日均/1年均，取对数）,弱近似,资金流,信用,2007-10-08,0.25,1.51,是,-0.63
 Nikkei Skew,日经225 偏度,Nikkei Skew,无免费数据,缺失,偏度/对冲,股票,,,,,
 ESTX50 Skew,欧洲斯托克50 偏度,ESTX50 Skew,无免费数据,缺失,偏度/对冲,股票,,,,,
