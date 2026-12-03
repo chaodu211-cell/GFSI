@@ -33,7 +33,7 @@ body{margin:0;background:var(--color-bg);color:var(--color-fg);font:15px/1.55 va
 window.dash = (() => {
   const FILES = {daily: 'daily.csv', triggers: 'triggers.csv', bofa: 'bofa_triggers.csv', stats: 'stats.csv', components: 'components.csv',
     validation: 'validation.csv', robust: 'robustness.csv', signals: 'signals.csv', sigstats: 'sigstats.csv',
-    rules: 'rules.csv', zonestats: 'zonestats.csv', zonedd: 'zone_dd.csv'};
+    rules: 'rules.csv'};
   const store = {}, status = {}, draws = new Map();
   const colors = ['var(--cds-chart-1)', 'var(--cds-chart-2)', 'var(--cds-chart-3)', 'var(--cds-chart-4)'];
   function run(name) { const f = draws.get(name); if (f) document.querySelectorAll('[data-draw="' + name + '"]').forEach((el) => { try { f(el); } catch (e) { console.error(name, e); } }); }

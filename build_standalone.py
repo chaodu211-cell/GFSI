@@ -9,7 +9,7 @@ head = bd.HEAD
 css = head[head.index('<style>'):head.index('</style>') + len('</style>')]
 FILES = {'daily': 'daily.csv', 'triggers': 'triggers.csv', 'bofa': 'bofa_triggers.csv', 'stats': 'stats.csv', 'components': 'components.csv',
          'validation': 'validation.csv', 'robust': 'robustness.csv', 'signals': 'signals.csv', 'sigstats': 'sigstats.csv',
-         'rules': 'rules.csv', 'zonestats': 'zonestats.csv', 'zonedd': 'zone_dd.csv'}
+         'rules': 'rules.csv'}
 data = ''.join(f'<script type="text/plain" id="csv-{k}">{open(os.path.join(ROOT, "output/web", f), encoding="utf-8").read()}</script>\n' for k, f in FILES.items())
 d3 = open(os.path.join(ROOT, 'dashboard/d3.min.js'), encoding='utf-8').read()
 page = open(os.path.join(ROOT, 'output/web/index.html'), encoding='utf-8').read()

@@ -43,12 +43,11 @@ python update.py        # 下载全部免费数据并重算，约 3–5 分钟�
 
 信号针对**纳斯达克综合指数**（^IXIC，Yahoo Finance，缺失日用 FRED 的 NASDAQCOM 补齐）。设环境变量 `GFSI_MARKET=NDX` 可改用纳斯达克 100（需要重新运行 `scripts/calibrate_two_sided.py` 选参数）。
 
-原 CSS 在下跌刚开始、宽度第一次放大时就触发，用纳指衡量，35 次里只有 7 次离前后 3 个月的低点不到 5%（随机基准 11%）。`scripts/two_sided.py` 用两条规则和一个区间代替它。模型只做预警，不涉及仓位调整。
+原 CSS 在下跌刚开始、宽度第一次放大时就触发，用纳指衡量，35 次里只有 7 次离前后 3 个月的低点不到 5%（随机基准 11%）。`scripts/two_sided.py` 用两条规则代替它。模型只做预警，不涉及仓位调整。
 
 - **底部信号**：近 10 个交易日内 GFSI 达到其过去 3 年分布的 p 分位以上，且纳指 20 个交易日跌幅 ≥ r%，再加一个趋势过滤（候选见下）。
 - **顶部预警**：GFSI 20 天上升 ≥ k（A 族另要求信用类成分 20 天上升 ≥ c），且纳指距 52 周高点不到 q%。
 - 每次触发后 60 个交易日内不再重复。
-- **顶部预警区间**：GFSI 的 20 日均值高于 100 日均值（压力处于上行趋势）。固定规则，不参与校准。
 - **85% 门槛新增的底部点**：把当年规则的分位门槛提高到 85% 时，与正常信号相隔超过 5 个交易日的点（当年门槛已 ≥ 85% 时不另标）。
 
 **校准：滚动十年。** `scripts/calibrate_two_sided.py` 事先写死候选网格（底部 p ∈ {80,85,90}%、r ∈ {8,10,12,15}、趋势过滤 ∈ {纳指 200 日均线不向下, 上次候选失败则不发, 两者之一}；顶部 A/B 两族）、命中标准和打分方式。每年年初只用此前 10 年、且之后 3 个月结果已知的信号（截至年初前 64 个交易日）重新挑一次，挑出的规则用于当年。2010 年起每年的信号都是样本外；2000–2009 年用第一次校准（依据 2000–2009 年）的规则，属于样本内。每年的参数导出到 `output/web/rules.csv`。2026 年使用的规则（依据 2016-01 至 2025-10）：底部 80% 分位、20 日跌幅 ≥ 12%、上次候选失败则不发；顶部为信用类 20 天上升 ≥ 0.3、GFSI 20 天上升 ≥ 0.2、距 52 周高点不到 3%。
@@ -68,16 +67,6 @@ python update.py        # 下载全部免费数据并重算，约 3–5 分钟�
 
 **顶部预警区分力有限**：样本外命中率 29%，基准 22%，之后 3 个月收益和基准差不多。`scripts/predictability.py` 用 GFSI 全部特征做逻辑回归，样本外区分“3 个月内跌超 8%”的 AUC 约 0.5，区分底部约 0.7。
 
-**顶部预警区间**（`output/web/zonestats.csv`、`zone_dd.csv`）：
-
-| | 2000–2009 | 2010 年起 |
-|---|---|---|
-| 处于区间的交易日 | 42% | 44% |
-| 区间内 / 区间外：之后 3 个月跌超 8% 的比例 | 39% / 44% | 27% / 21% |
-| 纳指 15% 以上的波段下跌中，跌到一半之前区间已开启 | 8/13 | 9/10 |
-
-大跌之前区间几乎都会开启，但它约 4 成的时间都开着，开启之后不一定大跌。
-
 研究过程中的脚本：`signals_lab.py`（事件研究工具）、`turning_points.py`（顶底拐点特征，生成 `output/feats.pkl`）、`two_sided_grid*.py`（早期探索用的参数网格，已被 `calibrate_two_sided.py` 取代）、`predictability.py`（可预测性检验，需先运行 `turning_points.py`）。
 
 ## 文件
@@ -93,7 +82,7 @@ python update.py        # 下载全部免费数据并重算，约 3–5 分钟�
 | `scripts/calibrate_two_sided.py` | 双向预警的事先设定的校准（滚动十年） |
 | `scripts/tradeoff.py` | 效果与信号次数的折中：收缩打分与硬门槛的对比（结果见 `output/tradeoff_report.txt`） |
 | `scripts/zones.py` / `zones_extra.py` / `window_compare.py` | 区间规则的早期研究（含仓位回测）、选参窗口对比 |
-| `scripts/two_sided.py` | 底部信号、顶部预警与顶部预警区间，导出 `signals.csv`、`sigstats.csv`、`rules.csv`、`zonestats.csv`、`zone_dd.csv` |
+| `scripts/two_sided.py` | 底部信号与顶部预警，导出 `signals.csv`、`sigstats.csv`、`rules.csv` |
 | `update.py` / `server.py` / `dashboard/` | 一键更新流程与本地面板 |
 | `output/gfsi_proxy_daily.csv` | 日度：GFSI 代理、各分项、宽度、状态、纳指（本地生成，不进仓库） |
 | `output/components_z.csv` | 31 个代理成分的日度 z 分数 |

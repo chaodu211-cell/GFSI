@@ -7,8 +7,6 @@ see calibrate_two_sided.py). Candidate families:
   Top warning:   GFSI up >= k over 20 trading days (family A also: credit stress up >= c) while the index is within q%
                  of its 52-week high.
   Every rule is silenced for 60 trading days after it fires.
-Top-warning zone (not calibrated, no fitted threshold): the 20-day average of the GFSI is above its 100-day average,
-i.e. stress is trending up. It is a warning state only; the model says nothing about positions.
 Hits: bottom = close within 5% of the lowest close in the +-63 days around the signal;
       top    = index falls >= 8% within the next 63 trading days.
 """
@@ -16,10 +14,8 @@ import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np, pandas as pd
 import signals_lab as L, calibrate as cb, build_proxy as bp
-import calibrate_two_sided as C, turning_points as TP
+import calibrate_two_sided as C
 
-ZONE = (20, 100)          # top-warning zone: MA20(GFSI) > MA100(GFSI)
-DD_MIN = 15.0             # drawdowns checked against the zone: peak-to-trough falls of at least this many %
 WEB = os.path.join(bp.OUT, 'web')
 FILT = {'repeat_fail': '近 126 个交易日内已有底部候选信号、而纳指现在比那次还低时不发信号',
         'ma200_up': '纳指 200 日均线近 20 天不向下时才发信号',
@@ -55,26 +51,6 @@ def extra85(X, bot, PB, gap=5):
     s85 = C.assemble(sig, PB, X.index)
     pos = {d: i for i, d in enumerate(X.index)}
     return pd.DatetimeIndex([d for d in s85 if all(abs(pos[d] - pos[b]) > gap for b in bot)])
-
-
-def zone_state(F):
-    g = F['g']; a, b = ZONE
-    ma = lambda n: g.rolling(n, min_periods=int(n * 0.8)).mean()
-    return (ma(a) > ma(b)) & ma(b).notna()
-
-
-def drawdowns(px, depth=DD_MIN):
-    """swing declines of >= depth% from a 15% zigzag: (peak, trough, peak value, trough value, trough not yet confirmed)"""
-    zz = TP.zigzag(px, depth)
-    piv = list(zz['kind'].items()); out = []
-    for i, (d, k) in enumerate(piv):
-        if k != 'top': continue
-        nxt = piv[i + 1][0] if i + 1 < len(piv) else None
-        seg = px.loc[d:nxt] if nxt is not None else px.loc[d:]
-        tr = seg.idxmin()
-        if (seg.min() / px.loc[d] - 1) * 100 <= -depth:
-            out.append((d, tr, px.loc[d], seg.min(), nxt is None))
-    return out
 
 
 def partial(F, d, h=63):
@@ -147,49 +123,9 @@ if __name__ == '__main__':
     ST = pd.DataFrame(stat)
     ST.to_csv(os.path.join(WEB, 'sigstats.csv'), index=False)
 
-    # top-warning zone: how often it is on, and what followed zone days vs other days
-    zone = zone_state(F)
-    zs = []
-    rz = R.dropna(subset=['mdd63'])
-    for label, a, b2 in P:
-        z = zone.loc[a:b2]; r = rz.loc[a:b2]; zi = zone.reindex(r.index).fillna(False)
-        ins, out = r[zi], r[~zi]
-        ent = int((z & ~z.shift(1, fill_value=False)).sum())
-        zs.append(dict(period=label, days_pct=round(z.mean() * 100), entries=ent,
-                       fall_in=round((ins.mdd63 <= -C.TOP_HIT).mean() * 100), fall_out=round((out.mdd63 <= -C.TOP_HIT).mean() * 100),
-                       ret63_in=round(ins.ret63.median(), 1), ret63_out=round(out.ret63.median(), 1)))
-    ZS = pd.DataFrame(zs)
-    ZS.to_csv(os.path.join(WEB, 'zonestats.csv'), index=False)
-    # every swing decline of >= 15%: was the zone on before half of the fall had happened? lead = trading days from the
-    # start of that zone spell to the peak (negative: the zone came on after the peak)
-    px = F['px'].dropna(); dd = []
-    zr = zone.reindex(px.index).fillna(False); run_start = zr.index.to_series().where(zr & ~zr.shift(1, fill_value=False)).ffill()
-    pos = {d: i for i, d in enumerate(px.index)}
-    for pk, tr, pv, tv, open_ in drawdowns(px):
-        depth = (tv / pv - 1) * 100
-        seg = px.loc[pk:tr]
-        half = seg.index[(seg / pv - 1) * 100 <= depth / 2][0]
-        on = zr.loc[pk:tr]
-        first = on[on].index[0] if on.any() else None
-        st = run_start.loc[first] if first is not None else None
-        dd.append(dict(peak=f'{pk:%Y-%m-%d}', trough=f'{tr:%Y-%m-%d}' + ('（未确认）' if open_ else ''), depth=txt(depth),
-                       zone_start=f'{st:%Y-%m-%d}' if st is not None else '',
-                       lead=(pos[pk] - pos[st]) if st is not None else '',
-                       fall_at=txt((px.loc[first] / pv - 1) * 100) if first is not None else '',
-                       half=f'{half:%Y-%m-%d}', early='是' if first is not None and first <= half else '否',
-                       sample='样本内' if pk.year < C.ROLL_FIRST else '样本外'))
-    DDT = pd.DataFrame(dd)
-    DDT.to_csv(os.path.join(WEB, 'zone_dd.csv'), index=False)
-    pk_ = pd.to_datetime(DDT.peak)
-    for i, (label, a, b2) in enumerate(P):
-        m = DDT[(pk_ >= (a or '1900')) & (pk_ <= (b2 or '2100'))]
-        ZS.loc[i, 'early'] = f"{(m.early == '是').sum()}/{len(m)}"
-    ZS.to_csv(os.path.join(WEB, 'zonestats.csv'), index=False)
-
     D = pd.read_csv(os.path.join(WEB, 'daily.csv'), index_col=0, parse_dates=True)
+    D = D.drop(columns=['zone'], errors='ignore')
     D['pct3y'] = (X['pct3y'] * 100).reindex(D.index).round(0).astype('Int64')
-    D['zone'] = zone.reindex(D.index).fillna(False).astype(int)
     D.to_csv(os.path.join(WEB, 'daily.csv'), date_format='%Y-%m-%d')
     pd.set_option('display.width', 250); pd.set_option('display.max_colwidth', 80)
-    print(pd.DataFrame(rr).to_string(index=False)); print(ST.to_string(index=False)); print(ZS.to_string(index=False))
-    print(DDT.to_string(index=False)); print(S.to_string(index=False))
+    print(pd.DataFrame(rr).to_string(index=False)); print(ST.to_string(index=False)); print(S.to_string(index=False))
