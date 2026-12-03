@@ -9,17 +9,17 @@ US equity put/call,美股期权 看跌/看涨比,Volume Flow,Cboe 个股期权�
 US equity put volume,美股期权 看跌成交量,(US equity put volume),Cboe 个股期权看跌成交量（5日均/1年均，取对数）,近似,资金流,股票,2007-05-04,1.24,0.59,是,-0.15
 EM equity relative perf,新兴市场股票 相对表现,Equity Fund Flow EM,EEM 相对 SPY 的 21 日收益（取反）,弱近似,资金流,股票,2003-05-14,0.72,0.31,,-0.01
 USD rates implied vol,美元利率 隐含波动率,Int Rate Imp Vol USD,ICE BofA MOVE 指数,同一指标,风险,利率,2002-11-12,0.35,0.17,,0.08
-EUR rates vol,欧元利率 波动率,Int Rate Imp Vol EUR,欧元区 AAA 10年收益率 21日波动（欧央行）,近似,风险,利率,2004-09-28,-0.25,0.48,,-0.18
+EUR rates vol,欧元利率 波动率,Int Rate Imp Vol EUR,欧元区 AAA 10年收益率 21日波动（欧央行）,近似,风险,利率,2004-09-28,-0.25,0.48,,-0.19
 USD bills vs policy rate,美国短债 vs 政策利率,Govt-OIS USD,联邦基金利率 − 4周国库券,近似,风险,利率,2001-07-31,-1.51,0.00,,-1.51
-USD funding spread,美元融资利差,Libor-OIS USD,3个月金融商业票据 − 3个月国库券（类 TED）,近似,风险,利率,2000-01-03,-0.17,0.70,是,-0.60
-EUR bills vs policy rate,欧元短债 vs 隔夜利率,Govt-OIS EUR,EONIA/€STR − 欧元区 AAA 3个月收益率,近似,风险,利率,2004-09-07,-1.52,0.08,,-1.58
+USD funding spread,美元融资利差,Libor-OIS USD,3个月金融商业票据 − 3个月国库券（类 TED）,近似,风险,利率,2000-01-03,-0.17,0.70,是,-0.08
+EUR bills vs policy rate,欧元短债 vs 隔夜利率,Govt-OIS EUR,EONIA/€STR − 欧元区 AAA 3个月收益率,近似,风险,利率,2004-09-07,-1.52,0.08,,-1.63
 US IG credit spread,美国投资级信用利差,IG Corp CDS USD,穆迪 Baa − 10年美债,近似,风险,信用,2000-01-03,-1.08,0.21,,-1.18
 US HY credit,美国高收益债,HY Corp CDS USD,HYG 对 IEF 久期对冲后的超额回撤,近似,风险,信用,2007-05-10,0.00,0.30,,-0.10
-EUR IG credit,欧元投资级信用,IG Corp CDS EUR,IEAC 对 IBGM 久期对冲后的超额回撤,近似,风险,信用,2009-04-06,-0.48,0.19,,-0.60
-EUR HY credit,欧元高收益债,HY Corp CDS EUR,IHYG 对 IBGM 久期对冲后的超额回撤,近似,风险,信用,2010-10-04,-0.05,0.54,是,-0.33
+EUR IG credit,欧元投资级信用,IG Corp CDS EUR,IEAC 对 IBGM 久期对冲后的超额回撤,近似,风险,信用,2009-04-06,-0.48,0.19,,-0.63
+EUR HY credit,欧元高收益债,HY Corp CDS EUR,IHYG 对 IBGM 久期对冲后的超额回撤,近似,风险,信用,2010-10-04,-0.05,0.54,是,-0.35
 EM sovereign IG,新兴市场主权债 投资级,IG Foreign Sovrn Bond Spread,EMB 对 IEF 久期对冲后的超额回撤,近似,风险,信用,2008-01-22,0.05,0.50,是,-0.07
 EM sovereign HY,新兴市场主权债 高收益,Sub IG Foreign Sovrn Bond Spread,EMHY 对 IEF 久期对冲后的超额回撤,近似,风险,信用,2012-05-03,0.20,0.63,是,0.02
-Euro periphery spread,欧元区外围国债利差,Euro member Bond Spread,欧元区全体 − AAA 10年收益率（欧央行）,同一指标,风险,信用,2004-09-07,0.21,0.13,,0.05
+Euro periphery spread,欧元区外围国债利差,Euro member Bond Spread,欧元区全体 − AAA 10年收益率（欧央行）,同一指标,风险,信用,2004-09-07,0.21,0.13,,0.03
 EURUSD vol,欧元/美元 波动率,EURUSD Imp Vol,欧元/美元 21日已实现波动率,近似,风险,外汇,2000-01-03,-0.59,0.31,,-0.62
 GBPUSD vol,英镑/美元 波动率,GBPUSD Imp Vol,英镑/美元 21日已实现波动率,近似,风险,外汇,2003-12-23,-0.63,0.19,,-0.73
 USDJPY vol,美元/日元 波动率,USDJPY Imp Vol,美元/日元 21日已实现波动率,近似,风险,外汇,2000-01-03,-1.13,0.00,,-1.12
