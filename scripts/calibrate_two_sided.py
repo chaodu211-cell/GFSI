@@ -97,21 +97,22 @@ def window(dates, a=None, b=None):
     return d
 
 
-def select(cands, R, kind, end):
+def select(cands, R, kind, end, start=None):
     best, best_s = None, -1e9
     for key, sig in cands.items():
-        s = score(outcome(R, window(sig, b=end), kind), kind)
+        s = score(outcome(R, window(sig, start, end), kind), kind)
         if s > best_s:
             best, best_s = key, s
     return best, best_s
 
 
-def walk_forward(cands, R, kind, idx):
+def walk_forward(cands, R, kind, idx, years=None, first=2013):
+    """re-select every year using signals before that year (all history, or only the last `years` years)"""
     picks, sigs = [], []
-    for Y in range(2013, idx[-1].year + 1):
+    for Y in range(first, idx[-1].year + 1):
         start = pd.Timestamp(f'{Y}-01-01')
         cut = idx[max(0, idx.searchsorted(start) - 64)]
-        key, s = select(cands, R, kind, cut)
+        key, s = select(cands, R, kind, cut, None if years is None else pd.Timestamp(f'{Y - years}-01-01'))
         ys = window(cands[key], start, pd.Timestamp(f'{Y}-12-31'))
         picks.append(dict(kind=kind, year=Y, rule=str(key[1:]), n_year=len(ys)))
         sigs += list(ys)
