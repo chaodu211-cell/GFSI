@@ -61,6 +61,7 @@ LAYOUT: title + finding, four figures, range row, charts top to bottom, tables, 
 @media (max-width:600px){.g-br{grid-template-columns:minmax(0,9em) minmax(0,1fr) 3em}}
 .g-tu{display:inline-block;width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-bottom:10px solid var(--color-ok)}
 .g-tuf{border-bottom-color:var(--cds-chart-muted)}
+.g-zone{display:inline-block;width:14px;height:10px;background:color-mix(in srgb,var(--cds-chart-status-critical) 16%,transparent)}
 .g-tdn{display:inline-block;width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:10px solid var(--cds-chart-status-critical)}
 .g-rules{margin:8px 0 0;padding-left:1.3em;line-height:1.6;max-width:75ch}
 .g-slider{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;align-items:center;margin:10px 0 var(--cds-gap-lg);font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
@@ -97,18 +98,21 @@ LAYOUT: title + finding, four figures, range row, charts top to bottom, tables, 
 </section>
 <div class='g-range' role='group' aria-label='时间范围' id='g-range'>
 <span class='g-lab'>时间范围（作用于下面 6 张折线图）</span>
-<button type='button' data-range='is' aria-pressed='false'>样本内（2000–2012）</button>
-<button type='button' data-range='os' aria-pressed='true'>样本外（2013 年起）</button>
+<button type='button' data-range='is' aria-pressed='false'>样本内（2000–2009）</button>
+<button type='button' data-range='os' aria-pressed='true'>样本外（2010 年起）</button>
 </div>
 <section class='g-sec' id='s-two'>
 <h2>双向预警：纳斯达克的底部信号与顶部预警</h2>
-<p>原 CSS 在下跌刚开始、宽度第一次放大时就触发，所以常落在顶部附近。这里拆成两条规则，并专门针对纳斯达克综合指数校准：候选参数和挑选标准事先写死，只用 2000–2012 年的数据挑选，2013 年以后是样本外；另外做了滚动前推检验，每年年初只用此前的数据重新挑一次参数。</p>
+<p>原 CSS 在下跌刚开始、宽度第一次放大时就触发，所以常落在顶部附近。这里拆成底部信号和顶部预警两条规则，再加一个顶部预警区间，都针对纳斯达克综合指数。模型只做预警，不涉及仓位怎么调整。</p>
+<p>校准用滚动十年窗口：每年年初，只用此前 10 年的数据（只取结果已经知道的信号），从事先写死的候选参数里按同一标准重新挑一次，挑出的规则用于当年。所以 2010 年起每一年的信号都是样本外；2000–2009 年用的是第一次校准（依据 2000–2009 年数据）挑出的规则，属于样本内。</p>
+<p class='g-lab'>当前规则：<span data-draw='rYear' data-source='rules'>—</span> 年使用，依据 <span data-draw='rTrain' data-source='rules'>—</span> 的数据挑选</p>
 <ul class='g-rules'>
-<li><b>底部信号：</b>近 10 个交易日内 GFSI 达到其过去 3 年分布的 80% 分位以上，且纳指 20 个交易日跌幅 ≥ 8%。</li>
-<li><b>趋势过滤：</b>如果近 126 个交易日（约半年）内已经出现过底部候选信号，而纳指现在比那次还低，说明上次抄底失败、下跌趋势还在，这次不发信号。专门用来去掉熊市里接连出现的假底部。</li>
-<li><b>85% 门槛新增的底部点（红框绿三角）：</b>同样的规则把分位门槛提高到 85% 时，与 80% 信号不是同一次（相隔超过 5 个交易日）的点。它们出现得更晚、更贴近底部，可作加仓参考；历史上只有 3 次，样本太少，未做统计检验。</li>
-<li><b>顶部预警：</b>GFSI 20 天上升 ≥ 0.2，且纳指距 52 周高点不到 5%。</li>
-<li>每次触发后 60 个交易日内不再重复。</li>
+<li><b>底部信号：</b><span data-draw='rBot' data-source='rules'>—</span>。</li>
+<li><b>趋势过滤：</b><span data-draw='rFilt' data-source='rules'>—</span>。用来去掉熊市里接连出现的假底部。</li>
+<li><b>85% 门槛新增的底部点（红框绿三角）：</b>把当年规则的分位门槛提高到 85% 时，与正常信号不是同一次（相隔超过 5 个交易日）的点；当年规则的门槛已在 85% 以上时不另标。目前共 <span data-draw='n85' data-source='signals'>—</span> 个，样本太少，未做统计检验。</li>
+<li><b>顶部预警：</b><span data-draw='rTop' data-source='rules'>—</span>。</li>
+<li><b>顶部预警区间（红色底纹）：</b>GFSI 的 20 日均值高于 100 日均值，即压力处在上行趋势中。这条规则固定不变，不参与校准，也没有拟合的门槛。</li>
+<li>底部信号和顶部预警每次触发后 60 个交易日内不再重复。每年使用的参数见下方“每年的校准结果”。</li>
 </ul>
 <div class='g-kpis' style='margin-top:var(--cds-gap-lg)'>
 <div class='g-card' id='k-bot'>
@@ -124,12 +128,17 @@ LAYOUT: title + finding, four figures, range row, charts top to bottom, tables, 
 <div class='g-card' id='k-bhit'>
 <div class='g-lab'>底部信号离低点 5% 以内（样本外）</div>
 <div class='g-kv'><span data-draw='sBotHit' data-source='sigstats'>—</span></div>
-<div class='g-sub'>2013 年以来；纳指随便挑一天的基准为 <span data-draw='sBotBase' data-source='sigstats'>—</span>%，原 CSS 代理为 <span data-draw='sCssHit' data-source='sigstats'>—</span></div>
+<div class='g-sub'>2010 年以来；纳指随便挑一天的基准为 <span data-draw='sBotBase' data-source='sigstats'>—</span>%，原 CSS 代理为 <span data-draw='sCssHit' data-source='sigstats'>—</span></div>
 </div>
 <div class='g-card' id='k-thit'>
 <div class='g-lab'>顶部预警后 3 个月跌超 8%（样本外）</div>
 <div class='g-kv'><span data-draw='sTopHit' data-source='sigstats'>—</span></div>
-<div class='g-sub'>2013 年以来；纳指在高点 5% 以内时的基准为 <span data-draw='sTopBase' data-source='sigstats'>—</span>%，与基准相当，仅供参考</div>
+<div class='g-sub'>2010 年以来；纳指在高点 5% 以内时的基准为 <span data-draw='sTopBase' data-source='sigstats'>—</span>%，区分力有限，仅供参考</div>
+</div>
+<div class='g-card' id='k-zone'>
+<div class='g-lab'>顶部预警区间</div>
+<div class='g-kv'><span data-draw='zState' data-source='daily'>—</span></div>
+<div class='g-sub'><span data-draw='zSince' data-source='daily'>—</span></div>
 </div>
 </div>
 <div class='g-legend'>
@@ -138,6 +147,7 @@ LAYOUT: title + finding, four figures, range row, charts top to bottom, tables, 
 <span><svg width='12' height='11' aria-hidden='true'><path d='M6 1.5 L10.8 10 L1.2 10 Z' style='fill:var(--color-ok);stroke:var(--cds-chart-status-critical);stroke-width:1.6'/></svg>85% 门槛新增的底部点</span>
 <span><i class='g-tu g-tuf'></i>被趋势过滤的底部信号</span>
 <span><i class='g-tdn'></i>顶部预警</span>
+<span><i class='g-zone'></i>顶部预警区间</span>
 </div>
 <div class='g-fig dash-skeleton' id='c-two' data-draw='cTwo' data-source='daily signals'></div>
 <div class='g-slider' id='g-slider' data-draw='tSlider' data-source='daily'></div>
@@ -155,16 +165,45 @@ LAYOUT: title + finding, four figures, range row, charts top to bottom, tables, 
 <tbody data-draw='tSigStats'></tbody>
 </table>
 </div>
-<p class='g-note'>命中的定义：底部信号为触发日收盘价距前后 3 个月最低收盘价不到 5%，基准是所有交易日；顶部预警为之后 3 个月内最大回撤 ≥ 8%（纳指波动约为全球股市的 1.5 倍，按比例放大了原来的 5%），基准是纳指距 52 周高点 5% 以内的交易日。“滚动前推”是每年年初只用此前数据重新挑参数后得到的信号，最接近实际使用。尚未满 3 个月的信号不计入。</p>
-<p class='g-note'>顶部预警在纳指上没有样本外效果：2013 年以来和滚动前推的命中率都只比基准高两三个百分点，之后 3 个月的收益也和基准差不多。用 GFSI 全部特征做逻辑回归，样本外区分“3 个月内跌超 8%”的 AUC 约 0.5，区分底部约 0.7。压力在底部集中爆发，在顶部却往往还在回落，所以顶部预警只能当参考，不宜据此减仓或做空。底部信号加了趋势过滤后，熊市里的连续假底部大多被去掉了，但 2020 年 3 月、2022 年 1 月这种急跌后继续下跌的第一次信号仍会失手。</p>
+<p class='g-note'>命中的定义：底部信号为触发日收盘价距前后 3 个月最低收盘价不到 5%，基准是所有交易日；顶部预警为之后 3 个月内最大回撤 ≥ 8%（纳指波动约为全球股市的 1.5 倍，按比例放大了原来的 5%），基准是纳指距 52 周高点 5% 以内的交易日。样本外一行就是滚动校准的实际记录：每个信号都来自用它之前 10 年数据挑出的规则。尚未满 3 个月的信号不计入。</p>
+<p class='g-note'>顶部预警在纳指上区分力有限：样本外命中率只比基准高几个百分点，之后 3 个月的收益也和基准差不多。用 GFSI 全部特征做逻辑回归，样本外区分“3 个月内跌超 8%”的 AUC 约 0.5，区分底部约 0.7。压力在底部集中爆发，在顶部却往往还在回落，所以顶部预警只作参考。底部信号加了趋势过滤后，熊市里的连续假底部大多被去掉了，但 2020 年 3 月、2022 年 1 月这种急跌后继续下跌的第一次信号仍会失手。</p>
 <details>
 <summary>全部底部信号、被过滤的信号与顶部预警明细</summary>
 <div class='g-scroll'>
 <table class='g-tbl' id='t-signals' data-source='signals' data-row-key='date,kind'>
-<thead><tr><th data-field='date'>日期</th><th data-field='kind'>类型</th><th data-field='verdict'>结果</th><th data-field='pct3y' class='n'>GFSI 3 年分位 %</th><th data-field='ret20' class='n'>纳指 20 日涨跌 %</th><th data-field='ddhi' class='n'>距 52 周高点 %</th><th data-field='credit20' class='n'>信用压力 20 日变化</th><th data-field='g20' class='n'>GFSI 20 日变化</th><th data-field='days' class='n'>已观察交易日</th><th data-field='mdd63' class='n'>之后最大回撤 %</th><th data-field='mup63' class='n'>之后最大涨幅 %</th><th data-field='ret63' class='n'>之后涨跌 %</th><th data-field='above_low' class='n'>距前后 3 个月低点 %</th><th data-field='below_high' class='n'>距前后 3 个月高点 %</th></tr></thead>
+<thead><tr><th data-field='date'>日期</th><th data-field='kind'>类型</th><th data-field='sample'>样本</th><th data-field='verdict'>结果</th><th data-field='pct3y' class='n'>GFSI 3 年分位 %</th><th data-field='ret20' class='n'>纳指 20 日涨跌 %</th><th data-field='ddhi' class='n'>距 52 周高点 %</th><th data-field='credit20' class='n'>信用压力 20 日变化</th><th data-field='g20' class='n'>GFSI 20 日变化</th><th data-field='days' class='n'>已观察交易日</th><th data-field='mdd63' class='n'>之后最大回撤 %</th><th data-field='mup63' class='n'>之后最大涨幅 %</th><th data-field='ret63' class='n'>之后涨跌 %</th><th data-field='above_low' class='n'>距前后 3 个月低点 %</th><th data-field='below_high' class='n'>距前后 3 个月高点 %</th></tr></thead>
 <tbody data-draw='tSignals'></tbody>
 </table>
 </div>
+</details>
+<h3>顶部预警区间</h3>
+<p>顶部预警点很难卡准某一天，所以另给一个区间：GFSI 的 20 日均值高于 100 日均值时，压力处于上行趋势，标为顶部预警区间（上面纳指走势图的红色底纹）。它回答的是“风险是否在积累”，不是“哪天见顶”。</p>
+<div class='g-scroll'>
+<table class='g-tbl' id='t-zone' data-source='zonestats' data-row-key='period'>
+<thead><tr><th data-field='period'>区间</th><th data-field='days_pct' class='n'>处于预警区间的交易日 %</th><th data-field='entries' class='n'>进入次数</th><th data-field='fall_in' class='n'>区间内：之后 3 个月跌超 8% 的比例 %</th><th data-field='fall_out' class='n'>区间外 %</th><th data-field='ret63_in' class='n'>区间内：之后 3 个月收益中位数 %</th><th data-field='ret63_out' class='n'>区间外 %</th><th data-field='early' class='n'>15% 以上的下跌中，跌到一半前已开启</th></tr></thead>
+<tbody data-draw='tZone'></tbody>
+</table>
+</div>
+<p class='g-note'>下跌按 15% 的波段划分：纳指从波段高点跌 15% 以上算一段，“跌到一半前已开启”指区间在跌幅达到这段最终跌幅的一半之前已经开启（包括高点之前就已开启）。区间大约 4 成的交易日都开着，区间内之后 3 个月跌超 8% 的比例只比区间外略高（样本内甚至更低）。所以它的特点是大跌之前几乎都会开启，而不是开启之后就一定大跌。</p>
+<details>
+<summary>每段 15% 以上的下跌与预警区间的开启时间</summary>
+<div class='g-scroll'>
+<table class='g-tbl' id='t-zonedd' data-source='zonedd' data-row-key='peak'>
+<thead><tr><th data-field='peak'>波段高点</th><th data-field='trough'>低点</th><th data-field='depth' class='n'>跌幅 %</th><th data-field='zone_start'>区间开启日</th><th data-field='lead' class='n'>领先高点的交易日</th><th data-field='fall_at' class='n'>开启时已跌 %</th><th data-field='half'>跌到一半的日期</th><th data-field='early'>跌到一半前已开启</th><th data-field='sample'>样本</th></tr></thead>
+<tbody data-draw='tZoneDD'></tbody>
+</table>
+</div>
+<p class='g-note'>“领先高点的交易日”为负数，表示区间在高点之后才开启；“开启时已跌”为 0 表示高点时区间已经开着。</p>
+</details>
+<details>
+<summary>每年的校准结果（滚动十年）</summary>
+<div class='g-scroll'>
+<table class='g-tbl' id='t-rules' data-source='rules' data-row-key='year'>
+<thead><tr><th data-field='year'>使用年份</th><th data-field='train'>依据的数据</th><th data-field='bottom'>底部信号</th><th data-field='bfilter'>趋势过滤</th><th data-field='top'>顶部预警</th></tr></thead>
+<tbody data-draw='tRules'></tbody>
+</table>
+</div>
+<p class='g-note'>每年年初只用此前 10 年、且之后 3 个月结果已经知道的信号挑选（最早一次只有 2000–2009 年的数据）。候选参数、命中定义和打分方法固定不变。</p>
 </details>
 </section>
 <section class='g-sec' id='s-gfsi'>
@@ -317,7 +356,7 @@ return { status: 'ok', rows };
 }
 const daily = () => load('daily', (a) => a.map((r) => ({
 date: r.date, d: P(r.date), gfsi: num(r.gfsi), share: num(r.share_pct), up: num(r.up), n: num(r.n),
-off: num(r.riskoff), pct: num(r.pct3y), mkt: num(r.mkt), gz: num(r.gfsi_z), oz: num(r.ofr_z), cz: num(r.ciss_z), sz: num(r.stl_z)
+off: num(r.riskoff), pct: num(r.pct3y), zone: num(r.zone), mkt: num(r.mkt), gz: num(r.gfsi_z), oz: num(r.ofr_z), cz: num(r.ciss_z), sz: num(r.stl_z)
 })).filter((r) => r.d));
 const trigs = () => load('triggers', (a) => a.map((r) => Object.assign({}, r, { d: P(r.date) })).filter((r) => r.d));
 const bofa = () => load('bofa', (a) => a.map((r) => Object.assign({}, r, { m0: P(r.month + '-01') })).filter((r) => r.m0));
@@ -340,7 +379,7 @@ const enc = (v) => String(v).replace(/%/g, '%25').replace(/&/g, '%26').replace(/
 const fx = (v, d) => (isFinite(v) ? v.toFixed(d) : '—');
 function baseRange(rows) {
 const last = rows[rows.length - 1].d;
-return range === 'is' ? [new Date(Date.UTC(2000, 0, 1)), new Date(Date.UTC(2012, 11, 31))] : [new Date(Date.UTC(2013, 0, 1)), last];
+return range === 'is' ? [new Date(Date.UTC(2000, 0, 1)), new Date(Date.UTC(2009, 11, 31))] : [new Date(Date.UTC(2010, 0, 1)), last];
 }
 function xRange(rows) {
 const [a, b] = baseRange(rows);
@@ -384,6 +423,10 @@ xt = x.ticks(d3.utcMonth.every([1, 2, 3, 6, 12].find((v) => months / v <= fit) |
 }
 svg.append('g').selectAll('text').data(xt).join('text').attr('class', 'g-t').attr('y', m.t + ih + 18)
 .attr('x', (v) => x(v)).attr('text-anchor', (v, i) => (x(v) - m.l < 18 ? 'start' : m.l + iw - x(v) < 18 ? 'end' : 'middle')).text(xf);
+const zones = (o.zones || []).filter((b) => b.b >= o.x0 && b.a <= o.x1);
+svg.append('g').selectAll('rect').data(zones).join('rect').attr('x', (b) => x(b.a < o.x0 ? o.x0 : b.a)).attr('y', m.t)
+.attr('width', (b) => Math.max(1, x(b.b > o.x1 ? o.x1 : b.b) - x(b.a < o.x0 ? o.x0 : b.a))).attr('height', ih)
+.style('fill', 'color-mix(in srgb, var(--cds-chart-status-critical) 13%, transparent)');
 const bands = (o.bands || []).filter((b) => b.b >= o.x0 && b.a <= o.x1);
 svg.append('g').selectAll('rect').data(bands).join('rect').attr('x', (b) => x(b.a < o.x0 ? o.x0 : b.a)).attr('y', m.t)
 .attr('width', (b) => Math.max(3, x(b.b > o.x1 ? o.x1 : b.b) - x(b.a < o.x0 ? o.x0 : b.a))).attr('height', ih)
@@ -445,6 +488,7 @@ for (const line of (o.extra ? o.extra(r) : [])) tip.append('div').attr('class', 
 const hit = dots.find((p) => p.r === r);
 if (hit) tip.append('div').append('b').text('代理 CSS 触发');
 for (const mk of marks) if (mk.pts.find((p) => p.r === r)) tip.append('div').append('b').text(mk.label);
+if (zones.find((b) => r.d >= b.a && r.d <= b.b)) tip.append('div').attr('class', 'g-tl').text('处于顶部预警区间');
 const band = bands.find((b) => r.d >= b.a && r.d < b.b);
 if (band) tip.append('div').attr('class', 'g-tl').text('美银 CSS 触发月份：' + band.label);
 const tw = tip.node().offsetWidth, th = tip.node().offsetHeight;
@@ -600,6 +644,15 @@ const sRow = () => { const r = dash.data('stats'); if (r.status !== 'ok') return
 dash.draw('kWithin', (el) => { const S = sRow(); setText(el, S.status, S.row ? String(S.row.within5) : '', S.row && { 'data-source': 'stats', 'data-field': 'within5', 'data-where': 'period=' + enc(S.row.period) }); });
 dash.draw('kDone', (el) => { const S = sRow(); setText(el, S.status, S.row ? String(S.row.n_done) : '', S.row && { 'data-source': 'stats', 'data-field': 'n_done', 'data-where': 'period=' + enc(S.row.period) }); });
 const sigMarks = (S) => [{ rows: S.filter((s) => s.kind === '底部信号'), color: 'var(--color-ok)', shape: 'up', label: '底部信号' }, { rows: S.filter((s) => s.kind === '顶部预警'), color: 'var(--cds-chart-status-critical)', shape: 'down', label: '顶部预警' }, { rows: S.filter((s) => s.kind === '被过滤的底部信号'), color: 'var(--cds-chart-muted)', shape: 'up', label: '被趋势过滤的底部信号' }, { rows: S.filter((s) => s.kind === '85% 门槛新增底部'), color: 'var(--color-ok)', stroke: 'var(--cds-chart-status-critical)', shape: 'up', label: '85% 门槛新增的底部点' }];
+function zoneSpans(rows) {
+const out = []; let cur = null;
+for (const r of rows) {
+if (r.zone === 1) { if (!cur) cur = { a: r.d, b: r.d }; else cur.b = r.d; }
+else if (cur) { out.push(cur); cur = null; }
+}
+if (cur) out.push(cur);
+return out;
+}
 dash.draw('cTwo', (el) => {
 const D = daily(), S = sigs();
 const st = worst(D.status, S.status);
@@ -607,7 +660,7 @@ if (st !== 'ok') return placeholder(el, st);
 const [x0, x1] = xRange(D.rows);
 lineChart(el, { rows: D.rows, x0, x1, log: true, yfmt: d3.format(','), aria: '纳斯达克综合指数与 GFSI 代理的底部信号、顶部预警',
 series: [{ label: '纳斯达克综合指数', short: '纳指', color: dash.colors[0], get: (r) => r.mkt, fmt: d3.format(',.0f') }],
-marks: sigMarks(S.rows), extra: (r) => (isFinite(r.pct) ? ['GFSI 3 年分位 ' + r.pct + '%'] : []) });
+marks: sigMarks(S.rows), zones: zoneSpans(D.rows), extra: (r) => (isFinite(r.pct) ? ['GFSI 3 年分位 ' + r.pct + '%'] : []) });
 });
 dash.draw('cPct', (el) => {
 const D = daily(), S = sigs();
@@ -619,7 +672,7 @@ series: [{ label: 'GFSI 3 年分位', short: '分位', color: dash.colors[0], ge
 refs: [{ v: 80, label: '' }], marks: [sigMarks(S.rows)[0], sigMarks(S.rows)[3]] });
 });
 dash.draw('tSigStats', (el) => tableBody(el, 'sigstats', ['rule', 'period', 'hit', 'hit_pct', 'base_pct', 'ret63', 'base_ret63', 'pos63', 'base_pos63'].map((k, i) => ({ k, n: i > 1 }))));
-dash.draw('tSignals', (el) => tableBody(el, 'signals', ['date', 'kind', 'verdict', 'pct3y', 'ret20', 'ddhi', 'credit20', 'g20', 'days', 'mdd63', 'mup63', 'ret63', 'above_low', 'below_high'].map((k, i) => ({ k, n: i > 2 })), { sort: (a, b) => (a.date < b.date ? 1 : -1) }));
+dash.draw('tSignals', (el) => tableBody(el, 'signals', ['date', 'kind', 'sample', 'verdict', 'pct3y', 'ret20', 'ddhi', 'credit20', 'g20', 'days', 'mdd63', 'mup63', 'ret63', 'above_low', 'below_high'].map((k, i) => ({ k, n: i > 3 })), { sort: (a, b) => (a.date < b.date ? 1 : -1) }));
 const lastSig = (kind) => { const r = dash.data('signals'); if (r.status !== 'ok') return { status: r.status }; const rows = r.data.filter((d) => d.kind === kind).sort((a, b) => (a.date < b.date ? -1 : 1)); return rows.length ? { status: 'ok', row: rows[rows.length - 1] } : { status: 'empty' }; };
 const sMark = (row, f) => ({ 'data-source': 'signals', 'data-field': f, 'data-where': 'date=' + enc(row.date) });
 for (const [nm, kind, f] of [['sBotDate', '底部信号', 'date'], ['sBotPct', '底部信号', 'pct3y'], ['sBotRet', '底部信号', 'ret20'], ['sBotDays', '底部信号', 'days'], ['sBotUp', '底部信号', 'ret63'], ['sTopDate', '顶部预警', 'date'], ['sTopDays', '顶部预警', 'days'], ['sTopDd', '顶部预警', 'mdd63']])
@@ -627,7 +680,22 @@ dash.draw(nm, (el) => { const L = lastSig(kind); setText(el, L.status, L.row ? S
 const statRow = (rule, pre) => { const r = dash.data('sigstats'); if (r.status !== 'ok') return { status: r.status }; const row = r.data.find((d) => d.rule === rule && String(d.period).startsWith(pre)); return row ? { status: 'ok', row } : { status: 'empty' }; };
 const stMark = (row, f) => ({ 'data-source': 'sigstats', 'data-field': f, 'data-where': 'rule=' + enc(row.rule) + '&period=' + enc(row.period) });
 for (const [nm, rule, f] of [['sBotHit', '底部信号', 'hit'], ['sBotBase', '底部信号', 'base_pct'], ['sCssHit', '原 CSS 代理（当抄底信号用）', 'hit'], ['sTopHit', '顶部预警', 'hit'], ['sTopBase', '顶部预警', 'base_pct']])
-dash.draw(nm, (el) => { const S = statRow(rule, '2013–'); setText(el, S.status, S.row ? String(S.row[f]) : '', S.row && stMark(S.row, f)); });
+dash.draw(nm, (el) => { const S = statRow(rule, '2010–'); setText(el, S.status, S.row ? String(S.row[f]) : '', S.row && stMark(S.row, f)); });
+dash.draw('tZone', (el) => tableBody(el, 'zonestats', ['period', 'days_pct', 'entries', 'fall_in', 'fall_out', 'ret63_in', 'ret63_out', 'early'].map((k, i) => ({ k, n: i > 0 }))));
+dash.draw('tZoneDD', (el) => tableBody(el, 'zonedd', ['peak', 'trough', 'depth', 'zone_start', 'lead', 'fall_at', 'half', 'early', 'sample'].map((k) => ({ k, n: ['depth', 'lead', 'fall_at'].includes(k) })), { sort: (a, b) => (a.peak < b.peak ? 1 : -1), hit: (d) => d.early === '是' }));
+dash.draw('tRules', (el) => tableBody(el, 'rules', ['year', 'train', 'bottom', 'bfilter', 'top'].map((k) => ({ k })), { sort: (a, b) => (a.year < b.year ? 1 : -1) }));
+const rLast = () => { const r = dash.data('rules'); if (r.status !== 'ok' || !r.data.length) return { status: r.status === 'ok' ? 'empty' : r.status }; return { status: 'ok', row: r.data[r.data.length - 1] }; };
+for (const [nm, f] of [['rYear', 'year'], ['rTrain', 'train'], ['rBot', 'bottom'], ['rFilt', 'bfilter'], ['rTop', 'top']])
+dash.draw(nm, (el) => { const L = rLast(); setText(el, L.status, L.row ? String(L.row[f]) : '', L.row && { 'data-source': 'rules', 'data-field': f, 'data-where': 'year=' + enc(L.row.year) }); });
+dash.draw('n85', (el) => { const r = dash.data('signals'); setText(el, r.status, r.status === 'ok' ? String(r.data.filter((d) => d.kind === '85% 门槛新增底部').length) : ''); });
+const zInfo = () => {
+const D = daily(); if (D.status !== 'ok') return { status: D.status };
+const rows = D.rows, last = rows[rows.length - 1], on = last.zone === 1;
+let i = rows.length - 1; while (i > 0 && (rows[i - 1].zone === 1) === on) i--;
+return { status: 'ok', on, since: rows[i].date, prev: i > 0 ? rows[i - 1].date : '', last: last.date };
+};
+dash.draw('zState', (el) => { const Z = zInfo(); setText(el, Z.status, Z.status === 'ok' ? (Z.on ? '开启中' : '未开启') : '', Z.status === 'ok' && { 'data-source': 'daily', 'data-field': 'zone', 'data-where': 'date=' + enc(Z.last) }); });
+dash.draw('zSince', (el) => { const Z = zInfo(); setText(el, Z.status, Z.status === 'ok' ? (Z.on ? '自 ' + Z.since + ' 起，GFSI 20 日均值高于 100 日均值' : '上次在 ' + Z.prev + ' 结束；GFSI 20 日均值低于 100 日均值') : ''); });
 const CHARTS = ['cTwo', 'cPct', 'cGfsi', 'cBreadth', 'cEq', 'cCmp'];
 dash.draw('tSlider', (el) => {
 const D = daily();

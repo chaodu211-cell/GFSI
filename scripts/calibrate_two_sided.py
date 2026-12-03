@@ -18,8 +18,11 @@ Everything below was fixed before the first run and is not tuned on 2013+ result
                    signal; it was replaced by a hard minimum of 8 signals, and later by this shrinkage (K=10, set from
                    the rule's frequency of ~0.7 signals a year, before comparing out-of-sample results; see tradeoff.py).
                    With K=10 the selected rules are the same as with the hard minimum.
-  * in-sample 2000-2012; simple out-of-sample 2013+; walk-forward: for each year Y >= 2013 the rule is re-selected
-    with signals dated at least 64 trading days before 1 January of Y, and only its year-Y signals are kept.
+  * calibration window: rolling 10 years (changed from the fixed 2000-2012 in-sample split). At the start of every year
+    Y >= 2010 the rule is re-selected on the 10 years before Y, using only signals dated at least 64 trading days before
+    1 January of Y (so every outcome is known), and that rule produces the signals of year Y. 2010 onwards is therefore
+    out-of-sample; 2000-2009 shows the signals of the first rule (selected on 2000-2009), i.e. in-sample.
+    The earlier fixed split (in-sample 2000-2012, out-of-sample 2013+) is kept in walk_forward() for the research scripts.
 """
 import sys, os, itertools, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -28,6 +31,7 @@ import signals_lab as L, build_proxy as bp, market as mk
 
 BOT_HIT, TOP_HIT, COOLDOWN = 5.0, 8.0, 60
 IS_END, OS_START = '2012-12-31', '2013-01-01'
+ROLL_YEARS, ROLL_FIRST = 10, 2010
 
 
 def features(F, Z):
@@ -143,6 +147,32 @@ def walk_forward(cands, R, kind, X, years=None, first=2013):
     return pd.DatetimeIndex(sigs), pd.DataFrame(picks)
 
 
+def yearly_picks(cands, R, kind, X, years=ROLL_YEARS, first=ROLL_FIRST):
+    """rolling calibration: {year: rule key selected on the `years` years before it (outcomes known by 1 January)}"""
+    idx = X.index; out = {}
+    for Y in range(first, idx[-1].year + 1):
+        start = pd.Timestamp(f'{Y}-01-01')
+        cut = idx[max(0, idx.searchsorted(start) - 64)]
+        out[Y] = select(cands, R, kind, cut, pd.Timestamp(f'{Y - years}-01-01'), X)[0]
+    return out
+
+
+def assemble(sigfn, picks, idx):
+    """signals of each calendar year from that year's rule; years before the first pick use the first rule"""
+    first, res = min(picks), []
+    for Y in range(idx[0].year, idx[-1].year + 1):
+        res += list(window(sigfn(picks[max(Y, first)]), pd.Timestamp(f'{Y}-01-01'), pd.Timestamp(f'{Y}-12-31')))
+    return pd.DatetimeIndex(res)
+
+
+def rolling_signals(X, R):
+    """rolling-calibrated bottom signals, their unfiltered candidates, top warnings and the yearly picks"""
+    B, T = grids(X)
+    PB, PT = yearly_picks(B, R, 'bottom', X), yearly_picks(T, R, 'top', X)
+    raw = assemble(lambda k: L.first_days((X.pmax10 >= k[1]) & (X.ret20 <= -k[2]), COOLDOWN), PB, X.index)
+    return assemble(lambda k: B[k], PB, X.index), raw, assemble(lambda k: T[k], PT, X.index), PB, PT
+
+
 if __name__ == '__main__':
     F, Z = L.load(); R = L.fwd(F); X = features(F, Z)
     B, T = grids(X)
@@ -176,3 +206,6 @@ if __name__ == '__main__':
     print('\nchosen bottom without filter: IS', outcome(R, window(nf, b=IS_END), 'bottom'), 'OS', outcome(R, window(nf, OS_START), 'bottom'))
     json.dump({'bottom': list(out['bottom'][1:]), 'top': list(out['top'][1:])}, open(os.path.join(bp.OUT, 'two_sided_selected.json'), 'w'))
     pd.concat(picks_all).to_csv(os.path.join(bp.OUT, 'walkforward_picks.csv'), index=False)
+    PB, PT = yearly_picks(B, R, 'bottom', X), yearly_picks(T, R, 'top', X)
+    print('\nROLLING 10-YEAR PICKS (used by two_sided.py):')
+    for Y in PB: print(Y, PB[Y][1:], PT[Y][1:])
