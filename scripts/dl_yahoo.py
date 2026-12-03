@@ -6,7 +6,7 @@ TICKERS = {
  # rates vol / other vol
  '^MOVE': 'MOVE', '^V2TX': 'VSTOXX', '^VXJ': 'VXJ', '^VHSI': 'VHSI', '^JNIV': 'JNIV',
  # equity indices (for drawdowns / "global equity lows")
- 'ACWI': 'ACWI', 'URTH': 'URTH', '^GSPC': 'SPX', '^STOXX50E': 'SX5E', '^N225': 'N225', '^HSI': 'HSI',
+ '^IXIC': 'IXIC', '^NDX': 'NDX', 'ACWI': 'ACWI', 'URTH': 'URTH', '^GSPC': 'SPX', '^STOXX50E': 'SX5E', '^N225': 'N225', '^HSI': 'HSI',
  'EEM': 'EEM', 'EFA': 'EFA', 'VT': 'VT', 'SPY': 'SPY',
  # credit / bonds ETFs
  'HYG': 'HYG', 'JNK': 'JNK', 'LQD': 'LQD', 'EMB': 'EMB', 'IEF': 'IEF', 'TLT': 'TLT', 'SHY': 'SHY', 'IHY': 'IHY',

@@ -60,6 +60,7 @@ LAYOUT: title + finding, four figures, range row, charts top to bottom, tables, 
 .g-page a{color:inherit}
 @media (max-width:600px){.g-br{grid-template-columns:minmax(0,9em) minmax(0,1fr) 3em}}
 .g-tu{display:inline-block;width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-bottom:10px solid var(--color-ok)}
+.g-tuf{border-bottom-color:var(--cds-chart-muted)}
 .g-tdn{display:inline-block;width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:10px solid var(--cds-chart-status-critical)}
 .g-rules{margin:8px 0 0;padding-left:1.3em;line-height:1.6;max-width:75ch}
 @media print{.g-range{display:none}}
@@ -88,7 +89,7 @@ LAYOUT: title + finding, four figures, range row, charts top to bottom, tables, 
 <div class='g-card' id='k-back'>
 <div class='g-lab'>2013 年以来回测（代理）</div>
 <div class='g-kv'><span data-draw='kWithin' data-source='stats'>—</span> / <span data-draw='kDone' data-source='stats'>—</span></div>
-<div class='g-sub'>次触发时，全球股市离随后 3 个月的低点不到 5%（美银口径：16 次中 15 次）</div>
+<div class='g-sub'>次触发时，纳指离随后 3 个月的低点不到 5%（美银的口径是全球股市：16 次中 15 次）</div>
 </div>
 </section>
 <div class='g-range' role='group' aria-label='时间范围' id='g-range'>
@@ -99,45 +100,47 @@ LAYOUT: title + finding, four figures, range row, charts top to bottom, tables, 
 <button type='button' data-range='1y' aria-pressed='false'>近一年</button>
 </div>
 <section class='g-sec' id='s-two'>
-<h2>双向预警：底部信号与顶部预警</h2>
-<p>原 CSS 在下跌刚开始、宽度第一次放大时就触发，所以常落在顶部附近。改进办法是拆成两条规则：底部信号要等压力处于 3 年极端分位、股市已经急跌之后才出现；顶部预警则在股市仍贴近高点、信用压力却开始抬头时出现。参数只用 2000–2012 年选定，2013 年以后的结果是样本外。</p>
+<h2>双向预警：纳斯达克的底部信号与顶部预警</h2>
+<p>原 CSS 在下跌刚开始、宽度第一次放大时就触发，所以常落在顶部附近。这里拆成两条规则，并专门针对纳斯达克综合指数校准：候选参数和挑选标准事先写死，只用 2000–2012 年的数据挑选，2013 年以后是样本外；另外做了滚动前推检验，每年年初只用此前的数据重新挑一次参数。</p>
 <ul class='g-rules'>
-<li><b>底部信号：</b>近 10 个交易日内 GFSI 达到其过去 3 年分布的 85% 分位以上，且全球股市（ACWI）20 个交易日跌幅 ≥ 8%。</li>
-<li><b>顶部预警：</b>信用类成分的平均 z 分数 20 天上升 ≥ 0.3，GFSI 20 天上升 ≥ 0.1，且全球股市距 52 周高点不到 5%。</li>
+<li><b>底部信号：</b>近 10 个交易日内 GFSI 达到其过去 3 年分布的 80% 分位以上，且纳指 20 个交易日跌幅 ≥ 8%。</li>
+<li><b>趋势过滤：</b>如果近 126 个交易日（约半年）内已经出现过底部候选信号，而纳指现在比那次还低，说明上次抄底失败、下跌趋势还在，这次不发信号。专门用来去掉熊市里接连出现的假底部。</li>
+<li><b>顶部预警：</b>GFSI 20 天上升 ≥ 0.2，且纳指距 52 周高点不到 5%。</li>
 <li>每次触发后 60 个交易日内不再重复。</li>
 </ul>
 <div class='g-kpis' style='margin-top:var(--cds-gap-lg)'>
 <div class='g-card' id='k-bot'>
 <div class='g-lab'>最近一次底部信号</div>
 <div class='g-kv'><span data-draw='sBotDate' data-source='signals'>—</span></div>
-<div class='g-sub'>当时压力处于 3 年 <span data-draw='sBotPct' data-source='signals'>—</span>% 分位，全球股市 20 天涨跌 <span data-draw='sBotRet' data-source='signals'>—</span>%；之后 <span data-draw='sBotDays' data-source='signals'>—</span> 个交易日涨跌 <span data-draw='sBotUp' data-source='signals'>—</span>%</div>
+<div class='g-sub'>当时压力处于 3 年 <span data-draw='sBotPct' data-source='signals'>—</span>% 分位，纳指 20 天涨跌 <span data-draw='sBotRet' data-source='signals'>—</span>%；之后 <span data-draw='sBotDays' data-source='signals'>—</span> 个交易日涨跌 <span data-draw='sBotUp' data-source='signals'>—</span>%</div>
 </div>
 <div class='g-card' id='k-top'>
 <div class='g-lab'>最近一次顶部预警</div>
 <div class='g-kv'><span data-draw='sTopDate' data-source='signals'>—</span></div>
-<div class='g-sub'>之后 <span data-draw='sTopDays' data-source='signals'>—</span> 个交易日内全球股市最大回撤 <span data-draw='sTopDd' data-source='signals'>—</span>%</div>
+<div class='g-sub'>之后 <span data-draw='sTopDays' data-source='signals'>—</span> 个交易日内纳指最大回撤 <span data-draw='sTopDd' data-source='signals'>—</span>%</div>
 </div>
 <div class='g-card' id='k-bhit'>
-<div class='g-lab'>底部信号离低点 5% 以内</div>
+<div class='g-lab'>底部信号离低点 5% 以内（样本外）</div>
 <div class='g-kv'><span data-draw='sBotHit' data-source='sigstats'>—</span></div>
-<div class='g-sub'>2000–2026 年；随便挑一天的基准为 <span data-draw='sBotBase' data-source='sigstats'>—</span>%，原 CSS 代理为 <span data-draw='sCssHit' data-source='sigstats'>—</span></div>
+<div class='g-sub'>2013 年以来；纳指随便挑一天的基准为 <span data-draw='sBotBase' data-source='sigstats'>—</span>%，原 CSS 代理为 <span data-draw='sCssHit' data-source='sigstats'>—</span></div>
 </div>
 <div class='g-card' id='k-thit'>
-<div class='g-lab'>顶部预警后 3 个月跌超 5%</div>
+<div class='g-lab'>顶部预警后 3 个月跌超 8%（样本外）</div>
 <div class='g-kv'><span data-draw='sTopHit' data-source='sigstats'>—</span></div>
-<div class='g-sub'>2000–2026 年；股市在高点 5% 以内时的基准为 <span data-draw='sTopBase' data-source='sigstats'>—</span>%</div>
+<div class='g-sub'>2013 年以来；纳指在高点 5% 以内时的基准为 <span data-draw='sTopBase' data-source='sigstats'>—</span>%，与基准相当，仅供参考</div>
 </div>
 </div>
 <div class='g-legend'>
-<span><i class='g-k' data-key='0'></i>全球股市（ACWI 总回报，对数坐标）</span>
+<span><i class='g-k' data-key='0'></i>纳斯达克综合指数（对数坐标）</span>
 <span><i class='g-tu'></i>底部信号</span>
+<span><i class='g-tu g-tuf'></i>被趋势过滤的底部信号</span>
 <span><i class='g-tdn'></i>顶部预警</span>
 </div>
 <div class='g-fig dash-skeleton' id='c-two' data-draw='cTwo' data-source='daily signals'></div>
 <h3>底部信号的核心条件：GFSI 在过去 3 年里的分位</h3>
 <div class='g-legend'>
 <span><i class='g-k' data-key='0'></i>GFSI 3 年分位（%）</span>
-<span><i class='g-kr'></i>85% 分位</span>
+<span><i class='g-kr'></i>80% 分位</span>
 <span><i class='g-tu'></i>底部信号</span>
 </div>
 <div class='g-fig dash-skeleton' id='c-pct' data-draw='cPct' data-source='daily signals'></div>
@@ -148,13 +151,13 @@ LAYOUT: title + finding, four figures, range row, charts top to bottom, tables, 
 <tbody data-draw='tSigStats'></tbody>
 </table>
 </div>
-<p class='g-note'>命中的定义：底部信号为触发日收盘价距前后 3 个月最低收盘价不到 5%，基准是所有交易日；顶部预警为之后 3 个月内最大回撤 ≥ 5%，基准是股市距 52 周高点 5% 以内的交易日。尚未满 3 个月的信号不计入。</p>
-<p class='g-note'>顶部预警明显弱于底部信号。用 GFSI 全部特征做逻辑回归，样本外区分“3 个月内跌超 7%”的能力接近随机（AUC 约 0.5），区分底部的 AUC 约 0.75。压力在底部集中爆发，在顶部却往往还在回落，所以顶部预警适合用来降低仓位或加对冲，不宜单独用来做空。底部信号的失手集中在 2008 年、2020 年 2 月和 2022 年这类一跌再跌的熊市，同一轮下跌里接连出现第二、第三次底部信号时要格外小心。</p>
+<p class='g-note'>命中的定义：底部信号为触发日收盘价距前后 3 个月最低收盘价不到 5%，基准是所有交易日；顶部预警为之后 3 个月内最大回撤 ≥ 8%（纳指波动约为全球股市的 1.5 倍，按比例放大了原来的 5%），基准是纳指距 52 周高点 5% 以内的交易日。“滚动前推”是每年年初只用此前数据重新挑参数后得到的信号，最接近实际使用。尚未满 3 个月的信号不计入。</p>
+<p class='g-note'>顶部预警在纳指上没有样本外效果：2013 年以来和滚动前推的命中率都只比基准高两三个百分点，之后 3 个月的收益也和基准差不多。用 GFSI 全部特征做逻辑回归，样本外区分“3 个月内跌超 8%”的 AUC 约 0.5，区分底部约 0.7。压力在底部集中爆发，在顶部却往往还在回落，所以顶部预警只能当参考，不宜据此减仓或做空。底部信号加了趋势过滤后，熊市里的连续假底部大多被去掉了，但 2020 年 3 月、2022 年 1 月这种急跌后继续下跌的第一次信号仍会失手。</p>
 <details>
-<summary>全部底部信号与顶部预警明细</summary>
+<summary>全部底部信号、被过滤的信号与顶部预警明细</summary>
 <div class='g-scroll'>
-<table class='g-tbl' id='t-signals' data-source='signals' data-row-key='date'>
-<thead><tr><th data-field='date'>日期</th><th data-field='kind'>类型</th><th data-field='verdict'>结果</th><th data-field='pct3y' class='n'>GFSI 3 年分位 %</th><th data-field='ret20' class='n'>ACWI 20 日涨跌 %</th><th data-field='ddhi' class='n'>距 52 周高点 %</th><th data-field='credit20' class='n'>信用压力 20 日变化</th><th data-field='g20' class='n'>GFSI 20 日变化</th><th data-field='days' class='n'>已观察交易日</th><th data-field='mdd63' class='n'>之后最大回撤 %</th><th data-field='mup63' class='n'>之后最大涨幅 %</th><th data-field='ret63' class='n'>之后涨跌 %</th><th data-field='above_low' class='n'>距前后 3 个月低点 %</th><th data-field='below_high' class='n'>距前后 3 个月高点 %</th></tr></thead>
+<table class='g-tbl' id='t-signals' data-source='signals' data-row-key='date,kind'>
+<thead><tr><th data-field='date'>日期</th><th data-field='kind'>类型</th><th data-field='verdict'>结果</th><th data-field='pct3y' class='n'>GFSI 3 年分位 %</th><th data-field='ret20' class='n'>纳指 20 日涨跌 %</th><th data-field='ddhi' class='n'>距 52 周高点 %</th><th data-field='credit20' class='n'>信用压力 20 日变化</th><th data-field='g20' class='n'>GFSI 20 日变化</th><th data-field='days' class='n'>已观察交易日</th><th data-field='mdd63' class='n'>之后最大回撤 %</th><th data-field='mup63' class='n'>之后最大涨幅 %</th><th data-field='ret63' class='n'>之后涨跌 %</th><th data-field='above_low' class='n'>距前后 3 个月低点 %</th><th data-field='below_high' class='n'>距前后 3 个月高点 %</th></tr></thead>
 <tbody data-draw='tSignals'></tbody>
 </table>
 </div>
@@ -183,13 +186,13 @@ LAYOUT: title + finding, four figures, range row, charts top to bottom, tables, 
 <p class='g-note'>美银的门槛约为 25%（2012 年 40 个成分中 10 个；2026-11-25 为 41 个中 11 个，是近年最窄的一次）。代理成分多为市场价格类，彼此联动更强，所以门槛校准到 40%。另需此前 40 个交易日内没有出现过 40% 以上的读数，信号才算新触发。</p>
 </section>
 <section class='g-sec' id='s-eq'>
-<h2>全球股市与触发点：多数触发出现在阶段低点附近</h2>
+<h2>纳斯达克与原 CSS 代理的触发点</h2>
 <div class='g-legend'>
-<span><i class='g-k' data-key='0'></i>全球股市（ACWI 总回报，2000-01-03 = 100，对数坐标）</span>
+<span><i class='g-k' data-key='0'></i>纳斯达克综合指数（对数坐标）</span>
 <span><i class='g-kd'></i>代理 CSS 触发</span>
 </div>
 <div class='g-fig dash-skeleton' id='c-eq' data-draw='cEq' data-source='daily triggers'></div>
-<p class='g-note'>2008 年 3 月以前用 55% SPY、35% EFA、10% EEM 的日度再平衡组合代替 ACWI。</p>
+<p class='g-note'>纳斯达克综合指数取自 Yahoo Finance，缺失的日子用 FRED 补齐。环境变量 GFSI_MARKET=NDX 可改用纳斯达克 100。</p>
 </section>
 <section class='g-sec' id='s-cmp'>
 <h2>与官方免费压力指数对比（各自标准化为 z 分数）</h2>
@@ -226,14 +229,14 @@ LAYOUT: title + finding, four figures, range row, charts top to bottom, tables, 
 <h2>代理 CSS 全部触发记录与之后的市场表现</h2>
 <div class='g-scroll'>
 <table class='g-tbl' id='t-stats' data-source='stats' data-row-key='period'>
-<thead><tr><th data-field='period'>区间</th><th data-field='n' class='n'>触发次数</th><th data-field='n_done' class='n'>已满 3 个月</th><th data-field='within5' class='n'>距低点 5% 内</th><th data-field='within2_5' class='n'>2.5% 内</th><th data-field='fell5' class='n'>之后再跌超 5%</th><th data-field='spx_dd10_median' class='n'>标普 10 日最大回撤中位数 %</th><th data-field='spx_dd10_worst' class='n'>最差 %</th><th data-field='acwi_ret3m_median' class='n'>ACWI 3 个月收益中位数 %</th><th data-field='acwi_ret3m_pos' class='n'>3 个月上涨次数</th></tr></thead>
+<thead><tr><th data-field='period'>区间</th><th data-field='n' class='n'>触发次数</th><th data-field='n_done' class='n'>已满 3 个月</th><th data-field='within5' class='n'>距低点 5% 内</th><th data-field='within2_5' class='n'>2.5% 内</th><th data-field='fell5' class='n'>之后再跌超 5%</th><th data-field='spx_dd10_median' class='n'>标普 10 日最大回撤中位数 %</th><th data-field='spx_dd10_worst' class='n'>最差 %</th><th data-field='mkt_ret3m_median' class='n'>纳指 3 个月收益中位数 %</th><th data-field='mkt_ret3m_pos' class='n'>3 个月上涨次数</th></tr></thead>
 <tbody data-draw='tStats'></tbody>
 </table>
 </div>
-<p class='g-note'>美银口径对照：2000–2012 年 15 次中 11 次预警了全球股市 5% 以上的下跌；2013–2019 年 7 次中 6 次在全球股市低点 2.5% 以内；2020 年 2 月之后的 8 次都没有出现 5% 以上的进一步下跌；过去 5 年触发后 10 个交易日标普最大回撤为 0.3%–3.9%（原文说“从未超过 3%”，与它自己列出的 3.9%、3.2%、3.1% 矛盾）。</p>
+<p class='g-note'>美银的统计针对全球股市和标普，上表针对纳指。美银口径对照：2000–2012 年 15 次中 11 次预警了全球股市 5% 以上的下跌；2013–2019 年 7 次中 6 次在全球股市低点 2.5% 以内；2020 年 2 月之后的 8 次都没有出现 5% 以上的进一步下跌；过去 5 年触发后 10 个交易日标普最大回撤为 0.3%–3.9%（原文说“从未超过 3%”，与它自己列出的 3.9%、3.2%、3.1% 矛盾）。</p>
 <div class='g-scroll'>
 <table class='g-tbl' id='t-trig' data-source='triggers' data-row-key='date'>
-<thead><tr><th data-field='date'>触发日</th><th data-field='breadth' class='n'>宽度</th><th data-field='share_pct' class='n'>占比 %</th><th data-field='gfsi' class='n'>代理 GFSI</th><th data-field='bofa_month'>对应美银月份</th><th data-field='acwi_dd_3m' class='n'>ACWI 3 个月最大回撤 %</th><th data-field='acwi_ret_3m' class='n'>ACWI 3 个月收益 %</th><th data-field='spx_dd_10d' class='n'>标普 10 日最大回撤 %</th><th data-field='spx_ret_1m' class='n'>标普 1 个月收益 %</th><th data-field='near_low'>距低点 5% 内</th></tr></thead>
+<thead><tr><th data-field='date'>触发日</th><th data-field='breadth' class='n'>宽度</th><th data-field='share_pct' class='n'>占比 %</th><th data-field='gfsi' class='n'>代理 GFSI</th><th data-field='bofa_month'>对应美银月份</th><th data-field='mkt_dd_3m' class='n'>纳指 3 个月最大回撤 %</th><th data-field='mkt_ret_3m' class='n'>纳指 3 个月收益 %</th><th data-field='spx_dd_10d' class='n'>标普 10 日最大回撤 %</th><th data-field='spx_ret_1m' class='n'>标普 1 个月收益 %</th><th data-field='near_low'>距低点 5% 内</th></tr></thead>
 <tbody data-draw='tTrig'></tbody>
 </table>
 </div>
@@ -268,7 +271,7 @@ LAYOUT: title + finding, four figures, range row, charts top to bottom, tables, 
 <ul>
 <li>约三分之一的美银成分没有免费数据，偏度和资金流两类最缺。外汇和日经、恒指、富时的波动率只能用已实现波动率代替隐含波动率，反应慢半拍。</li>
 <li>CSS 门槛和静默期是用美银公布的触发日期校准出来的，样本只有 9 次，存在过拟合风险；2022 年 6 月这类间隔很近的连续触发，代理会漏掉。</li>
-<li>美银把这个信号当作反向买入信号来用，但“离低点近”不等于“之后一定涨”：2020 年 1 月和 2022 年 8 月的代理触发之后，全球股市又跌了一大段（见上方触发记录表）。</li>
+<li>美银把这个信号当作反向买入信号来用，但“离低点近”不等于“之后一定涨”：2020 年 1 月和 2022 年 8 月的代理触发之后，股市又跌了一大段（见上方触发记录表）。</li>
 <li>美银报告原文没有公开，本页的规则细节来自媒体转述（华尔街见闻、TokenPost、Tiger 等）以及 2010–2012 年的公开报道和一份 2024 年的周报。</li>
 </ul>
 <details>
@@ -309,7 +312,7 @@ return { status: 'ok', rows };
 }
 const daily = () => load('daily', (a) => a.map((r) => ({
 date: r.date, d: P(r.date), gfsi: num(r.gfsi), share: num(r.share_pct), up: num(r.up), n: num(r.n),
-off: num(r.riskoff), pct: num(r.pct3y), acwi: num(r.acwi), gz: num(r.gfsi_z), oz: num(r.ofr_z), cz: num(r.ciss_z), sz: num(r.stl_z)
+off: num(r.riskoff), pct: num(r.pct3y), mkt: num(r.mkt), gz: num(r.gfsi_z), oz: num(r.ofr_z), cz: num(r.ciss_z), sz: num(r.stl_z)
 })).filter((r) => r.d));
 const trigs = () => load('triggers', (a) => a.map((r) => Object.assign({}, r, { d: P(r.date) })).filter((r) => r.d));
 const bofa = () => load('bofa', (a) => a.map((r) => Object.assign({}, r, { m0: P(r.month + '-01') })).filter((r) => r.m0));
@@ -346,7 +349,7 @@ let lo = Infinity, hi = -Infinity;
 for (const s of o.series) for (const r of vis) { const v = s.get(r); if (isFinite(v)) { lo = Math.min(lo, v); hi = Math.max(hi, v); } }
 for (const f of o.refs || []) { lo = Math.min(lo, f.v); hi = Math.max(hi, f.v); }
 const y = o.log ? d3.scaleLog().domain([lo * (o.marks ? 0.84 : 0.92), hi * (o.marks ? 1.1 : 1.06)]) : d3.scaleLinear().domain([lo, hi]).nice(5);
-const yt = o.log ? [25, 50, 100, 200, 400, 800].filter((v) => v >= y.domain()[0] && v <= y.domain()[1]) : y.ticks(5);
+const yt = o.log ? (() => { const [a, b] = y.domain(), t = []; for (let k = Math.floor(Math.log10(a)); k <= Math.ceil(Math.log10(b)); k++) for (const m of [1, 2, 5]) { const v = m * 10 ** k; if (v >= a && v <= b) t.push(v); } return t; })() : y.ticks(5);
 const yf = o.yfmt || d3.format('.1f');
 const svg = d3.select(el).append('svg').attr('height', H).attr('role', 'img').attr('tabindex', 0).attr('aria-label', o.aria);
 const meas = (txt) => { const t = svg.append('text').attr('class', 'g-t').text(txt); const w = t.node().getComputedTextLength() || txt.length * 7; t.remove(); return w; };
@@ -488,8 +491,8 @@ const st = worst(D.status, T.status);
 if (st !== 'ok') return placeholder(el, st);
 const [x0, x1] = xRange(D.rows);
 lineChart(el, {
-rows: D.rows, x0, x1, log: true, yfmt: d3.format('d'), aria: '全球股市（ACWI 总回报指数，对数坐标）与代理 CSS 触发点',
-series: [{ label: 'ACWI（2000-01-03 = 100）', short: 'ACWI', color: dash.colors[0], get: (r) => r.acwi, fmt: (v) => v.toFixed(1) }],
+rows: D.rows, x0, x1, log: true, yfmt: d3.format(','), aria: '纳斯达克综合指数（对数坐标）与代理 CSS 触发点',
+series: [{ label: '纳斯达克综合指数', short: '纳指', color: dash.colors[0], get: (r) => r.mkt, fmt: d3.format(',.0f') }],
 dots: T.rows
 });
 });
@@ -551,8 +554,8 @@ el.append(tr);
 }
 }
 dash.draw('tBofa', (el) => tableBody(el, 'bofa', [{ k: 'month' }, { k: 'bofa_date' }, { k: 'bofa_count', n: 1 }, { k: 'bofa_spx_dd10', n: 1 }, { k: 'proxy_trigger' }, { k: 'proxy_peak_breadth', n: 1 }, { k: 'note' }]));
-dash.draw('tStats', (el) => tableBody(el, 'stats', ['period', 'n', 'n_done', 'within5', 'within2_5', 'fell5', 'spx_dd10_median', 'spx_dd10_worst', 'acwi_ret3m_median', 'acwi_ret3m_pos'].map((k, i) => ({ k, n: i > 0 }))));
-dash.draw('tTrig', (el) => tableBody(el, 'triggers', ['date', 'breadth', 'share_pct', 'gfsi', 'bofa_month', 'acwi_dd_3m', 'acwi_ret_3m', 'spx_dd_10d', 'spx_ret_1m', 'near_low'].map((k) => ({ k, n: !['date', 'bofa_month', 'near_low'].includes(k) })),
+dash.draw('tStats', (el) => tableBody(el, 'stats', ['period', 'n', 'n_done', 'within5', 'within2_5', 'fell5', 'spx_dd10_median', 'spx_dd10_worst', 'mkt_ret3m_median', 'mkt_ret3m_pos'].map((k, i) => ({ k, n: i > 0 }))));
+dash.draw('tTrig', (el) => tableBody(el, 'triggers', ['date', 'breadth', 'share_pct', 'gfsi', 'bofa_month', 'mkt_dd_3m', 'mkt_ret_3m', 'spx_dd_10d', 'spx_ret_1m', 'near_low'].map((k) => ({ k, n: !['date', 'bofa_month', 'near_low'].includes(k) })),
 { sort: (a, b) => (a.date < b.date ? 1 : -1), hit: (d) => !!d.bofa_month }));
 dash.draw('tRob', (el) => tableBody(el, 'robust', [{ k: 'variant' }, { k: 'hits', n: 1 }, { k: 'false_pos', n: 1 }, { k: 'n_since2013', n: 1 }, { k: 'n_2000_12', n: 1 }]));
 dash.draw('tVal', (el) => tableBody(el, 'validation', [{ k: 'measure' }, { k: 'when' }, { k: 'bofa' }, { k: 'proxy' }, { k: 'source' }]));
@@ -585,17 +588,17 @@ box.querySelectorAll('.g-v-no').forEach((n) => { n.hidden = hit; });
 const bLast = () => { const r = dash.data('bofa'); if (r.status !== 'ok' || !r.data.length) return { status: r.status === 'ok' ? 'empty' : r.status }; return { status: 'ok', row: [...r.data].sort((a, b) => (a.month < b.month ? -1 : 1)).pop() }; };
 dash.draw('bofaDate', (el) => { const L = bLast(); setText(el, L.status, L.row ? L.row.bofa_date : '', L.row && { 'data-source': 'bofa', 'data-field': 'bofa_date', 'data-where': 'month=' + enc(L.row.month) }); });
 dash.draw('bofaCount', (el) => { const L = bLast(); setText(el, L.status, L.row ? String(L.row.bofa_count) : '', L.row && { 'data-source': 'bofa', 'data-field': 'bofa_count', 'data-where': 'month=' + enc(L.row.month) }); });
-const sRow = () => rowWhere('stats', 'period', '2013–2026');
-dash.draw('kWithin', (el) => { const S = sRow(); setText(el, S.status, S.row ? String(S.row.within5) : '', { 'data-source': 'stats', 'data-field': 'within5', 'data-where': 'period=' + enc('2013–2026') }); });
-dash.draw('kDone', (el) => { const S = sRow(); setText(el, S.status, S.row ? String(S.row.n_done) : '', { 'data-source': 'stats', 'data-field': 'n_done', 'data-where': 'period=' + enc('2013–2026') }); });
-const sigMarks = (S) => [{ rows: S.filter((s) => s.kind === '底部信号'), color: 'var(--color-ok)', shape: 'up', label: '底部信号' }, { rows: S.filter((s) => s.kind === '顶部预警'), color: 'var(--cds-chart-status-critical)', shape: 'down', label: '顶部预警' }];
+const sRow = () => { const r = dash.data('stats'); if (r.status !== 'ok') return { status: r.status }; const row = r.data.find((d) => String(d.period).startsWith('2013–')); return row ? { status: 'ok', row } : { status: 'empty' }; };
+dash.draw('kWithin', (el) => { const S = sRow(); setText(el, S.status, S.row ? String(S.row.within5) : '', S.row && { 'data-source': 'stats', 'data-field': 'within5', 'data-where': 'period=' + enc(S.row.period) }); });
+dash.draw('kDone', (el) => { const S = sRow(); setText(el, S.status, S.row ? String(S.row.n_done) : '', S.row && { 'data-source': 'stats', 'data-field': 'n_done', 'data-where': 'period=' + enc(S.row.period) }); });
+const sigMarks = (S) => [{ rows: S.filter((s) => s.kind === '底部信号'), color: 'var(--color-ok)', shape: 'up', label: '底部信号' }, { rows: S.filter((s) => s.kind === '顶部预警'), color: 'var(--cds-chart-status-critical)', shape: 'down', label: '顶部预警' }, { rows: S.filter((s) => s.kind === '被过滤的底部信号'), color: 'var(--cds-chart-muted)', shape: 'up', label: '被趋势过滤的底部信号' }];
 dash.draw('cTwo', (el) => {
 const D = daily(), S = sigs();
 const st = worst(D.status, S.status);
 if (st !== 'ok') return placeholder(el, st);
 const [x0, x1] = xRange(D.rows);
-lineChart(el, { rows: D.rows, x0, x1, log: true, yfmt: d3.format('d'), aria: '全球股市与 GFSI 代理的底部信号、顶部预警',
-series: [{ label: 'ACWI（2000-01-03 = 100）', short: 'ACWI', color: dash.colors[0], get: (r) => r.acwi, fmt: (v) => v.toFixed(1) }],
+lineChart(el, { rows: D.rows, x0, x1, log: true, yfmt: d3.format(','), aria: '纳斯达克综合指数与 GFSI 代理的底部信号、顶部预警',
+series: [{ label: '纳斯达克综合指数', short: '纳指', color: dash.colors[0], get: (r) => r.mkt, fmt: d3.format(',.0f') }],
 marks: sigMarks(S.rows), extra: (r) => (isFinite(r.pct) ? ['GFSI 3 年分位 ' + r.pct + '%'] : []) });
 });
 dash.draw('cPct', (el) => {
@@ -603,9 +606,9 @@ const D = daily(), S = sigs();
 const st = worst(D.status, S.status);
 if (st !== 'ok') return placeholder(el, st);
 const [x0, x1] = xRange(D.rows);
-lineChart(el, { rows: D.rows, x0, x1, yfmt: d3.format('d'), aria: 'GFSI 代理在过去 3 年中的分位，85% 为底部信号的门槛',
+lineChart(el, { rows: D.rows, x0, x1, yfmt: d3.format('d'), aria: 'GFSI 代理在过去 3 年中的分位，80% 为底部信号的门槛',
 series: [{ label: 'GFSI 3 年分位', short: '分位', color: dash.colors[0], get: (r) => r.pct, fmt: (v) => v.toFixed(0) + '%' }],
-refs: [{ v: 85, label: '' }], marks: [sigMarks(S.rows)[0]] });
+refs: [{ v: 80, label: '' }], marks: [sigMarks(S.rows)[0]] });
 });
 dash.draw('tSigStats', (el) => tableBody(el, 'sigstats', ['rule', 'period', 'hit', 'hit_pct', 'base_pct', 'ret63', 'base_ret63', 'pos63', 'base_pos63'].map((k, i) => ({ k, n: i > 1 }))));
 dash.draw('tSignals', (el) => tableBody(el, 'signals', ['date', 'kind', 'verdict', 'pct3y', 'ret20', 'ddhi', 'credit20', 'g20', 'days', 'mdd63', 'mup63', 'ret63', 'above_low', 'below_high'].map((k, i) => ({ k, n: i > 2 })), { sort: (a, b) => (a.date < b.date ? 1 : -1) }));
@@ -613,10 +616,10 @@ const lastSig = (kind) => { const r = dash.data('signals'); if (r.status !== 'ok
 const sMark = (row, f) => ({ 'data-source': 'signals', 'data-field': f, 'data-where': 'date=' + enc(row.date) });
 for (const [nm, kind, f] of [['sBotDate', '底部信号', 'date'], ['sBotPct', '底部信号', 'pct3y'], ['sBotRet', '底部信号', 'ret20'], ['sBotDays', '底部信号', 'days'], ['sBotUp', '底部信号', 'ret63'], ['sTopDate', '顶部预警', 'date'], ['sTopDays', '顶部预警', 'days'], ['sTopDd', '顶部预警', 'mdd63']])
 dash.draw(nm, (el) => { const L = lastSig(kind); setText(el, L.status, L.row ? String(L.row[f]) : '', L.row && sMark(L.row, f)); });
-const statRow = (rule) => { const r = dash.data('sigstats'); if (r.status !== 'ok') return { status: r.status }; const row = r.data.find((d) => d.rule === rule && d.period === '2000–2026'); return row ? { status: 'ok', row } : { status: 'empty' }; };
+const statRow = (rule, pre) => { const r = dash.data('sigstats'); if (r.status !== 'ok') return { status: r.status }; const row = r.data.find((d) => d.rule === rule && String(d.period).startsWith(pre)); return row ? { status: 'ok', row } : { status: 'empty' }; };
 const stMark = (row, f) => ({ 'data-source': 'sigstats', 'data-field': f, 'data-where': 'rule=' + enc(row.rule) + '&period=' + enc(row.period) });
 for (const [nm, rule, f] of [['sBotHit', '底部信号', 'hit'], ['sBotBase', '底部信号', 'base_pct'], ['sCssHit', '原 CSS 代理（当抄底信号用）', 'hit'], ['sTopHit', '顶部预警', 'hit'], ['sTopBase', '顶部预警', 'base_pct']])
-dash.draw(nm, (el) => { const S = statRow(rule); setText(el, S.status, S.row ? String(S.row[f]) : '', S.row && stMark(S.row, f)); });
+dash.draw(nm, (el) => { const S = statRow(rule, '2013–'); setText(el, S.status, S.row ? String(S.row[f]) : '', S.row && stMark(S.row, f)); });
 for (const k of document.querySelectorAll('.g-page [data-key]')) {
 const c = dash.colors[+k.getAttribute('data-key')];
 if (c) k.style.background = c;

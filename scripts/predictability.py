@@ -5,7 +5,7 @@ import numpy as np, pandas as pd
 from sklearn.linear_model import LogisticRegression
 from sklearn.preprocessing import StandardScaler
 from sklearn.metrics import roc_auc_score
-import signals_lab as L
+import signals_lab as L, calibrate_two_sided as C
 
 F, Z = L.load(); R = L.fwd(F)
 feats = pd.read_pickle('output/feats.pkl').reindex(F.index)
@@ -30,9 +30,9 @@ def fit_eval(name, mask, y, cols):
 gcols = list(X.columns)
 near_hi = D.ddhi >= -5
 in_dd = D.ddhi <= -5
-y_top = (D.mdd63 <= -7).astype(int)
-y_bot = (D.above_low < 5).astype(int)
-print('--- TOP: days within 5% of 52w high, target = >=7% drawdown within 3 months')
+y_top = (D.mdd63 <= -C.TOP_HIT).astype(int)
+y_bot = (D.above_low < C.BOT_HIT).astype(int)
+print(f'--- TOP: days within 5% of 52w high, target = >={C.TOP_HIT:.0f}% drawdown within 3 months')
 fit_eval('GFSI features only', near_hi, y_top, gcols)
 fit_eval('GFSI + price features', near_hi, y_top, gcols + list(X_px.columns))
 fit_eval('price features only', near_hi, y_top, list(X_px.columns))

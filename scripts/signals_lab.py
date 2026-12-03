@@ -2,7 +2,7 @@
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np, pandas as pd
-import build_proxy as bp, calibrate as cb, evaluate as ev
+import build_proxy as bp, calibrate as cb, evaluate as ev, market as mk
 
 def load():
     d, C, P, Z, meta, gfsi, sub, br0, dz = bp.main()
@@ -11,7 +11,7 @@ def load():
     n = up.notna().sum(axis=1)
     F = pd.DataFrame({'g': gfsi, 'risk': sub['pillar:Risk'], 'skew': sub['pillar:Skew'], 'flow': sub['pillar:Flow'],
                       'up': (up > 0.5).sum(axis=1) / n, 'dn': (dn < -0.5).sum(axis=1) / n, 'n': n})
-    px = ev.global_equity(d['y1']).dropna()
+    px = mk.series(d)
     px = px[px.index >= '2000-01-03']
     F = F.reindex(px.index).ffill(limit=3)
     F['px'] = px

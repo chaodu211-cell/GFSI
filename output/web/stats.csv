@@ -1,4 +1,4 @@
-period,n,within5,within2_5,fell5,spx_dd10_median,spx_dd10_worst,acwi_ret3m_median,acwi_ret3m_pos,n_done
-2000–2012,19,10,6,9,-1.7,-7.0,4.0,15,19
-2013–2026,16,9,6,7,-1.5,-5.6,2.0,10,16
-2021-11 以来,6,3,2,3,-2.3,-5.6,2.0,3,6
+period,n,within5,within2_5,fell5,spx_dd10_median,spx_dd10_worst,mkt_ret3m_median,mkt_ret3m_pos,n_done
+2000–2012,19,8,4,11,-1.7,-7.0,4.1,11,19
+2013–2026,16,9,6,7,-1.5,-5.6,6.2,10,16
+2021-11 以来,6,3,2,3,-2.3,-5.6,-1.0,3,6

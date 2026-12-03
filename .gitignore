@@ -5,3 +5,4 @@ output/components_raw.csv
 output/components_z.csv
 output/gfsi_proxy_daily.csv
 output/grid_*.csv
+dashboard/index.html

@@ -2,7 +2,7 @@
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np, pandas as pd
-import build_proxy as bp, calibrate as cb
+import build_proxy as bp, calibrate as cb, market as mk
 
 RULE = dict(mode='win', on=0.40, K=40)
 
@@ -43,11 +43,11 @@ def fwd_stats(px, dates, horizons=(10, 21, 63, 126)):
 if __name__ == '__main__':
     d, C, P, Z, meta, gfsi, sub, br0, dz = bp.main()
     br, trig, state = css(Z, **RULE)
-    geq = global_equity(d['y1'])
+    geq = mk.series(d)
     spx = d['y1']['SPX'].dropna()
     g = fwd_stats(geq, trig); s = fwd_stats(spx, trig)
     tab = g[['date', 'pct_above_local_low_%', 'maxdd_63d_%', 'ret_21d_%', 'ret_63d_%']].copy()
-    tab.columns = ['date', 'ACWI_above_local_low_%', 'ACWI_maxdd_3m_%', 'ACWI_ret_1m_%', 'ACWI_ret_3m_%']
+    tab.columns = ['date', 'MKT_above_local_low_%', 'MKT_maxdd_3m_%', 'MKT_ret_1m_%', 'MKT_ret_3m_%']
     tab['SPX_maxdd_10d_%'] = s['maxdd_10d_%'].values
     tab['SPX_ret_1m_%'] = s['ret_21d_%'].values
     tab['breadth'] = [f"{int(br.loc[pd.Timestamp(t), 'up'])}/{int(br.loc[pd.Timestamp(t), 'n'])}" for t in tab['date']]
@@ -60,10 +60,10 @@ if __name__ == '__main__':
                      ('2013-2019', (tab['date'] >= pd.Timestamp('2013-01-01').date()) & (tab['date'] < pd.Timestamp('2020-01-01').date())),
                      ('2021-11..', tab['date'] >= pd.Timestamp('2021-11-01').date())]:
         t = tab[sel]
-        print(f"\n{lab}: n={len(t)} | within 5% of global-equity 3m low (maxdd_3m > -5%): {(t['ACWI_maxdd_3m_%'] > -5).sum()}"
-              f" | within 2.5%: {(t['ACWI_maxdd_3m_%'] > -2.5).sum()} | followed by >5% global decline: {(t['ACWI_maxdd_3m_%'] <= -5).sum()}"
+        print(f"\n{lab}: n={len(t)} | within 5% of market 3m low (maxdd_3m > -5%): {(t['MKT_maxdd_3m_%'] > -5).sum()}"
+              f" | within 2.5%: {(t['MKT_maxdd_3m_%'] > -2.5).sum()} | followed by >5% market decline: {(t['MKT_maxdd_3m_%'] <= -5).sum()}"
               f" | SPX 10d maxDD median {t['SPX_maxdd_10d_%'].median():.1f}%, worst {t['SPX_maxdd_10d_%'].min():.1f}%"
-              f" | ACWI 3m ret median {t['ACWI_ret_3m_%'].median():.1f}%, hit {(t['ACWI_ret_3m_%']>0).mean()*100:.0f}%")
+              f" | market 3m ret median {t['MKT_ret_3m_%'].median():.1f}%, hit {(t['MKT_ret_3m_%']>0).mean()*100:.0f}%")
     # risk-off state periods
     chg = state.diff().fillna(state.iloc[0])
     starts = state.index[chg == 1]; ends = state.index[chg == -1]
@@ -84,4 +84,4 @@ if __name__ == '__main__':
     print('  Apr-2025 peak proxy', round(risk.loc['2025-04'].max(), 2), 'on', risk.loc['2025-04'].idxmax().date(), '(BofA 0.89)')
     print('  2026-03-12 proxy', round(risk.loc['2026-03-12'], 2), '(BofA 0.79)')
     print('  2026-11 peak proxy', round(risk.loc['2026-11'].max(), 2), 'on', risk.loc['2026-11'].idxmax().date())
-    pd.concat([gfsi.rename('gfsi_proxy'), sub, br, state, geq], axis=1).loc[bp.START:].to_csv(os.path.join(bp.OUT, 'gfsi_proxy_daily.csv'))
+    pd.concat([gfsi.rename('gfsi_proxy'), sub, br, state, geq.rename('market')], axis=1).loc[bp.START:].to_csv(os.path.join(bp.OUT, 'gfsi_proxy_daily.csv'))

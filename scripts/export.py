@@ -2,7 +2,7 @@
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np, pandas as pd
-import build_proxy as bp, calibrate as cb, evaluate as ev
+import build_proxy as bp, calibrate as cb, evaluate as ev, market as mk
 
 WEB = os.path.join(bp.OUT, 'web'); os.makedirs(WEB, exist_ok=True)
 SNAP = '2026-11-25'
@@ -27,7 +27,7 @@ def zfull(s):
 if __name__ == '__main__':
     d, C, P, Z, meta, gfsi, sub, br0, dz = bp.main()
     br, trig, state = ev.css(Z, **ev.RULE)
-    geq = ev.global_equity(d['y1'])
+    geq = mk.series(d)
     spx = d['y1']['SPX']
     iv_cols = ['SPX implied vol', 'SX5E implied vol', 'USD rates implied vol', 'Crude implied vol', 'Gold implied vol']
     ivol = Z[iv_cols].mean(axis=1)
@@ -40,13 +40,13 @@ if __name__ == '__main__':
         'gfsi': gfsi, 'ivol': ivol,
         'risk': sub['pillar:Risk'], 'skew': sub['pillar:Skew'], 'flow': sub['pillar:Flow'],
         'share': br['up_share'], 'up': br['up'], 'n': br['n'], 'riskoff': state,
-        'acwi': al(geq) / al(geq).loc['2000-01-03':].dropna().iloc[0] * 100, 'spx': al(spx.dropna()),
+        'mkt': al(geq), 'spx': al(spx.dropna()),
         'gfsi_z': zfull(gfsi), 'ofr_z': zfull(al(ofr)), 'ciss_z': zfull(al(ciss)), 'stl_z': zfull(al(stl)),
     }).loc[bp.START:]
     daily.index.name = 'date'
     r = daily.copy()
     for c in ['gfsi', 'ivol', 'risk', 'skew', 'flow', 'gfsi_z', 'ofr_z', 'ciss_z', 'stl_z']: r[c] = r[c].round(2)
-    r['share'] = (r['share'] * 100).round(1); r['acwi'] = r['acwi'].round(1); r['spx'] = r['spx'].round(0)
+    r['share'] = (r['share'] * 100).round(1); r['mkt'] = r['mkt'].round(1); r['spx'] = r['spx'].round(0)
     r = r.rename(columns={'share': 'share_pct'})
     r[['up', 'n', 'riskoff']] = r[['up', 'n', 'riskoff']].astype('Int64')
     r.to_csv(os.path.join(WEB, 'daily.csv'), date_format='%Y-%m-%d')
@@ -64,17 +64,17 @@ if __name__ == '__main__':
                       'share_pct': [round(br.loc[t, 'up_share'] * 100, 1) for t in trig],
                       'gfsi': [round(gfsi.loc[t], 2) for t in trig],
                       'bofa_month': [match(t) for t in trig],
-                      'acwi_dd_3m': g['maxdd_63d_%'].round(1).values,
-                      'acwi_ret_3m': g['ret_63d_%'].round(1).values,
+                      'mkt_dd_3m': g['maxdd_63d_%'].round(1).values,
+                      'mkt_ret_3m': g['ret_63d_%'].round(1).values,
                       'spx_dd_10d': s['maxdd_10d_%'].round(1).values,
                       'spx_ret_1m': s['ret_21d_%'].round(1).values})
-    T['near_low'] = np.where(T['acwi_dd_3m'].isna(), '未满 3 个月', np.where(T['acwi_dd_3m'] > -5, '是', '否'))
+    T['near_low'] = np.where(T['mkt_dd_3m'].isna(), '未满 3 个月', np.where(T['mkt_dd_3m'] > -5, '是', '否'))
     def ftxt(v, d):
         if pd.isna(v): return ''
         t = f'{v:.{d}f}'
         return t[1:] if t.startswith('-') and float(t) == 0 else t
     Tout = T.copy()
-    for c, dd in [('share_pct', 1), ('gfsi', 2), ('acwi_dd_3m', 1), ('acwi_ret_3m', 1), ('spx_dd_10d', 1), ('spx_ret_1m', 1)]:
+    for c, dd in [('share_pct', 1), ('gfsi', 2), ('mkt_dd_3m', 1), ('mkt_ret_3m', 1), ('spx_dd_10d', 1), ('spx_ret_1m', 1)]:
         Tout[c] = T[c].map(lambda v: ftxt(v, dd))
     Tout.to_csv(os.path.join(WEB, 'triggers.csv'), index=False)
 
@@ -82,12 +82,12 @@ if __name__ == '__main__':
     rows = []
     for lab, a, b in [('2000–2012', '2000', '2012-12-31'), ('2013–2026', '2013', '2026-12-31'), ('2021-11 以来', '2021-11', '2026-12-31')]:
         t = T[(T['date'] >= a) & (T['date'] <= b)]
-        done = t[t['acwi_dd_3m'].notna()]
-        rows.append(dict(period=lab, n=len(t), within5=int((done['acwi_dd_3m'] > -5).sum()),
-                         within2_5=int((done['acwi_dd_3m'] > -2.5).sum()), fell5=int((done['acwi_dd_3m'] <= -5).sum()),
+        done = t[t['mkt_dd_3m'].notna()]
+        rows.append(dict(period=lab, n=len(t), within5=int((done['mkt_dd_3m'] > -5).sum()),
+                         within2_5=int((done['mkt_dd_3m'] > -2.5).sum()), fell5=int((done['mkt_dd_3m'] <= -5).sum()),
                          spx_dd10_median=round(t['spx_dd_10d'].median(), 1), spx_dd10_worst=round(t['spx_dd_10d'].min(), 1),
-                         acwi_ret3m_median=round(done['acwi_ret_3m'].median(), 1),
-                         acwi_ret3m_pos=int((done['acwi_ret_3m'] > 0).sum()), n_done=len(done)))
+                         mkt_ret3m_median=round(done['mkt_ret_3m'].median(), 1),
+                         mkt_ret3m_pos=int((done['mkt_ret_3m'] > 0).sum()), n_done=len(done)))
     pd.DataFrame(rows).to_csv(os.path.join(WEB, 'stats.csv'), index=False)
 
     # BofA published triggers vs proxy

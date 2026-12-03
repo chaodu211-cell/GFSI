@@ -1,0 +1,152 @@
+"""Pre-specified calibration of the two-sided warnings for the chosen market (default Nasdaq Composite).
+
+Everything below was fixed before the first run and is not tuned on 2013+ results:
+  * hit criteria   bottom: close within 5% of the lowest close in the +-63 trading days around the signal
+                   top:    a fall of >= 8% within the next 63 trading days (5% for global equities x Nasdaq/ACWI vol ratio)
+  * bottom family  GFSI reached >= p of its trailing 3-year distribution within 10 days, market 20-day return <= -r,
+                   plus a trend filter (required); p in {.80,.85,.90}, r in {8,10,12,15},
+                   filter in {ma200_up, repeat_fail, bear_repeat}
+  * top family     A: credit-stress 20d change >= c, GFSI 20d change >= k, market within q% of its 52-week high
+                      c in {.2,.3,.4}, k in {0,.1,.2}, q in {3,5,8}
+                   B: GFSI 20d change >= k, market within q% of its 52-week high; k in {.2,.3,.4}, q in {3,5,8}
+  * cooldown 60 trading days for every rule
+  * selection      highest in-sample score among rules with at least 8 in-sample signals;
+                   bottom: hit + 0.5*pos63 + median ret63/20; top: hit - median ret63/20
+                   (the first run used a soft -0.3 penalty for <8 signals and picked a rule with a single in-sample
+                   signal; that was replaced by this hard minimum before looking further)
+  * in-sample 2000-2012; simple out-of-sample 2013+; walk-forward: for each year Y >= 2013 the rule is re-selected
+    with signals dated at least 64 trading days before 1 January of Y, and only its year-Y signals are kept.
+"""
+import sys, os, itertools, json
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import numpy as np, pandas as pd
+import signals_lab as L, build_proxy as bp, market as mk
+
+BOT_HIT, TOP_HIT, COOLDOWN = 5.0, 8.0, 60
+IS_END, OS_START = '2012-12-31', '2013-01-01'
+
+
+def features(F, Z):
+    meta = pd.read_csv(os.path.join(bp.OUT, 'components_meta.csv'), index_col=0)
+    Zr = Z.reindex(F.index).ffill(limit=3)
+    credit = Zr[[c for c in Zr.columns if meta.loc[c, 'asset_class'] == 'Credit']].mean(axis=1)
+    g, px = F['g'], F['px']
+    pct = g.rolling(756, min_periods=252).apply(lambda x: (x[:-1] < x[-1]).mean(), raw=True)
+    ma200 = px.rolling(200, min_periods=150).mean()
+    return pd.DataFrame({'pct3y': pct, 'pmax10': pct.rolling(10, min_periods=5).max(),
+                         'ret20': px.pct_change(20) * 100, 'ddhi': (px / px.rolling(252, min_periods=126).max() - 1) * 100,
+                         'g20': g - g.shift(20), 'credit20': credit - credit.shift(20),
+                         'ma200_slope': (ma200 / ma200.shift(20) - 1) * 100, 'px': px})
+
+
+def trend_filter(raw, X, kind):
+    """raw: candidate bottom signals after cooldown. Returns the subset that passes the filter."""
+    if kind == 'none':
+        return raw
+    keep = []
+    px = X['px']; pos = {d: i for i, d in enumerate(X.index)}
+    for d in raw:
+        up = X.loc[d, 'ma200_slope'] >= 0
+        prior_failed = any((pos[d] - pos[p]) <= 126 and px[d] < px[p] for p in raw if p < d)
+        ok = {'ma200_up': up, 'repeat_fail': not prior_failed, 'bear_repeat': up or not prior_failed}[kind]
+        if ok:
+            keep.append(d)
+    return pd.DatetimeIndex(keep)
+
+
+def bottom_signals(X, p, r, filt):
+    raw = L.first_days((X.pmax10 >= p) & (X.ret20 <= -r), COOLDOWN)
+    return trend_filter(raw, X, filt)
+
+
+def top_signals(X, fam, c, k, q):
+    cond = (X.g20 >= k) & (X.ddhi >= -q)
+    if fam == 'A':
+        cond &= X.credit20 >= c
+    return L.first_days(cond, COOLDOWN)
+
+
+def outcome(R, dates, kind):
+    r = R.reindex(pd.DatetimeIndex(dates)).dropna(subset=['ret63', 'above_low'])
+    hit = (r.above_low < BOT_HIT) if kind == 'bottom' else (r.mdd63 <= -TOP_HIT)
+    return dict(n=len(r), hits=int(hit.sum()), hit=hit.mean() if len(r) else np.nan,
+                ret63=r.ret63.median() if len(r) else np.nan, pos63=(r.ret63 > 0).mean() if len(r) else np.nan)
+
+
+MIN_N = 8
+
+
+def score(o, kind):
+    if o['n'] < MIN_N:
+        return -9 + o['n'] / 100          # ineligible; only breaks ties if nothing reaches MIN_N
+    return o['hit'] + (0.5 * o['pos63'] + o['ret63'] / 20 if kind == 'bottom' else -o['ret63'] / 20)
+
+
+def grids(X):
+    B = {('bottom', p, r, f): bottom_signals(X, p, r, f)
+         for p, r, f in itertools.product([0.80, 0.85, 0.90], [8, 10, 12, 15], ['ma200_up', 'repeat_fail', 'bear_repeat'])}
+    T = {('top', 'A', c, k, q): top_signals(X, 'A', c, k, q) for c, k, q in itertools.product([0.2, 0.3, 0.4], [0.0, 0.1, 0.2], [3, 5, 8])}
+    T.update({('top', 'B', 0, k, q): top_signals(X, 'B', 0, k, q) for k, q in itertools.product([0.2, 0.3, 0.4], [3, 5, 8])})
+    return B, T
+
+
+def window(dates, a=None, b=None):
+    d = pd.DatetimeIndex(dates)
+    if a is not None: d = d[d >= a]
+    if b is not None: d = d[d <= b]
+    return d
+
+
+def select(cands, R, kind, end):
+    best, best_s = None, -1e9
+    for key, sig in cands.items():
+        s = score(outcome(R, window(sig, b=end), kind), kind)
+        if s > best_s:
+            best, best_s = key, s
+    return best, best_s
+
+
+def walk_forward(cands, R, kind, idx):
+    picks, sigs = [], []
+    for Y in range(2013, idx[-1].year + 1):
+        start = pd.Timestamp(f'{Y}-01-01')
+        cut = idx[max(0, idx.searchsorted(start) - 64)]
+        key, s = select(cands, R, kind, cut)
+        ys = window(cands[key], start, pd.Timestamp(f'{Y}-12-31'))
+        picks.append(dict(kind=kind, year=Y, rule=str(key[1:]), n_year=len(ys)))
+        sigs += list(ys)
+    return pd.DatetimeIndex(sigs), pd.DataFrame(picks)
+
+
+if __name__ == '__main__':
+    F, Z = L.load(); R = L.fwd(F); X = features(F, Z)
+    B, T = grids(X)
+    out = {}
+    rows = []
+    for kind, cands in [('bottom', B), ('top', T)]:
+        key, s = select(cands, R, kind, IS_END)
+        out[kind] = key
+        for k2, sig in cands.items():
+            a = outcome(R, window(sig, b=IS_END), kind); b = outcome(R, window(sig, OS_START), kind)
+            rows.append(dict(kind=kind, rule=str(k2[1:]), score_is=round(score(a, kind), 3), n_is=a['n'], hit_is=a['hit'],
+                             ret63_is=a['ret63'], n_os=b['n'], hit_os=b['hit'], ret63_os=b['ret63'], chosen=k2 == key))
+    G = pd.DataFrame(rows)
+    G.to_csv(os.path.join(bp.OUT, 'two_sided_grid.csv'), index=False)
+    pd.set_option('display.width', 250)
+    for kind in ['bottom', 'top']:
+        print(f'\n{kind.upper()} top 8 by in-sample score'); print(G[G.kind == kind].sort_values('score_is', ascending=False).head(8).round(2).to_string(index=False))
+    print('\nSELECTED:', out)
+    wf_rows = []; picks_all = []
+    for kind, cands in [('bottom', B), ('top', T)]:
+        sig, picks = walk_forward(cands, R, kind, X.index)
+        picks_all.append(picks)
+        o = outcome(R, sig, kind)
+        wf_rows.append(dict(kind=kind, **o))
+    print('\nWALK-FORWARD 2013+:', pd.DataFrame(wf_rows).round(3).to_string(index=False))
+    print(pd.concat(picks_all).to_string(index=False))
+    # the no-filter twin of the chosen bottom rule, for comparison
+    _, p, r, f = out['bottom']
+    nf = L.first_days((X.pmax10 >= p) & (X.ret20 <= -r), COOLDOWN)
+    print('\nchosen bottom without filter: IS', outcome(R, window(nf, b=IS_END), 'bottom'), 'OS', outcome(R, window(nf, OS_START), 'bottom'))
+    json.dump({'bottom': list(out['bottom'][1:]), 'top': list(out['top'][1:])}, open(os.path.join(bp.OUT, 'two_sided_selected.json'), 'w'))
+    pd.concat(picks_all).to_csv(os.path.join(bp.OUT, 'walkforward_picks.csv'), index=False)
