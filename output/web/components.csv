@@ -1,35 +1,35 @@
 component,label,bofa_component,proxy,quality,pillar,asset_class,start,z_1125,rise_1125,hit_1125,z_latest
-SPX implied vol,标普500 隐含波动率,SP500 Imp Vol,Cboe VIX,同一指标,风险,股票,2000-01-03,1.03,1.31,是,-0.16
-SX5E implied vol,欧洲斯托克50 隐含波动率,ESTX50 Imp Vol,STOXX VSTOXX,同一指标,风险,股票,2000-01-03,0.64,1.32,是,-0.63
-FTSE vol,富时100 波动率,FTSE Imp Vol,富时100 21日已实现波动率,近似,风险,股票,2000-01-03,-0.13,0.31,,-0.05
-Nikkei vol,日经225 波动率,Nikkei Imp Vol,日经225 21日已实现波动率,近似,风险,股票,2000-01-03,1.77,0.70,是,1.87
-HSI vol,恒生指数 波动率,HSI Imp Vol,恒指 21日已实现波动率,近似,风险,股票,2000-01-03,0.03,0.02,,0.06
-SPX skew,标普500 偏度,SP500 Skew,Cboe SKEW 指数,近似,偏度/对冲,股票,2000-01-03,1.27,0.26,,2.32
-US equity put/call,美股期权 看跌/看涨比,Volume Flow,Cboe 个股期权看跌/看涨成交量比（5日）,近似,资金流,股票,2006-11-03,0.05,0.00,,-0.85
-US equity put volume,美股期权 看跌成交量,(US equity put volume),Cboe 个股期权看跌成交量（5日均/1年均，取对数）,近似,资金流,股票,2007-05-04,1.24,0.59,是,-0.68
-EM equity relative perf,新兴市场股票 相对表现,Equity Fund Flow EM,EEM 相对 SPY 的 21 日收益（取反）,弱近似,资金流,股票,2003-05-14,0.72,0.31,,-0.31
-USD rates implied vol,美元利率 隐含波动率,Int Rate Imp Vol USD,ICE BofA MOVE 指数,同一指标,风险,利率,2002-11-12,0.35,0.17,,0.19
+SPX implied vol,标普500 隐含波动率,SP500 Imp Vol,Cboe VIX,同一指标,风险,股票,2000-01-03,1.03,1.31,是,0.23
+SX5E implied vol,欧洲斯托克50 隐含波动率,ESTX50 Imp Vol,STOXX VSTOXX,同一指标,风险,股票,2000-01-03,0.64,1.32,是,-0.57
+FTSE vol,富时100 波动率,FTSE Imp Vol,富时100 21日已实现波动率,近似,风险,股票,2000-01-03,-0.13,0.31,,-0.06
+Nikkei vol,日经225 波动率,Nikkei Imp Vol,日经225 21日已实现波动率,近似,风险,股票,2000-01-03,1.77,0.70,是,1.95
+HSI vol,恒生指数 波动率,HSI Imp Vol,恒指 21日已实现波动率,近似,风险,股票,2000-01-03,0.03,0.02,,-0.42
+SPX skew,标普500 偏度,SP500 Skew,Cboe SKEW 指数,近似,偏度/对冲,股票,2000-01-03,1.27,0.26,,2.09
+US equity put/call,美股期权 看跌/看涨比,Volume Flow,Cboe 个股期权看跌/看涨成交量比（5日）,近似,资金流,股票,2006-11-03,0.06,0.00,,-0.71
+US equity put volume,美股期权 看跌成交量,(US equity put volume),Cboe 个股期权看跌成交量（5日均/1年均，取对数）,近似,资金流,股票,2007-05-04,1.24,0.59,是,-0.19
+EM equity relative perf,新兴市场股票 相对表现,Equity Fund Flow EM,EEM 相对 SPY 的 21 日收益（取反）,弱近似,资金流,股票,2003-05-14,0.72,0.31,,-0.29
+USD rates implied vol,美元利率 隐含波动率,Int Rate Imp Vol USD,ICE BofA MOVE 指数,同一指标,风险,利率,2002-11-12,0.35,0.17,,0.12
 EUR rates vol,欧元利率 波动率,Int Rate Imp Vol EUR,欧元区 AAA 10年收益率 21日波动（欧央行）,近似,风险,利率,2004-09-28,-0.25,0.48,,-0.13
-USD bills vs policy rate,美国短债 vs 政策利率,Govt-OIS USD,联邦基金利率 − 4周国库券,近似,风险,利率,2001-07-31,-1.51,0.00,,-1.51
-USD funding spread,美元融资利差,Libor-OIS USD,3个月金融商业票据 − 3个月国库券（类 TED）,近似,风险,利率,2000-01-03,-0.17,0.70,是,-0.08
+USD bills vs policy rate,美国短债 vs 政策利率,Govt-OIS USD,联邦基金利率 − 4周国库券,近似,风险,利率,2001-07-31,-1.51,0.00,,-1.43
+USD funding spread,美元融资利差,Libor-OIS USD,3个月金融商业票据 − 3个月国库券（类 TED）,近似,风险,利率,2000-01-03,-0.17,0.70,是,-0.87
 EUR bills vs policy rate,欧元短债 vs 隔夜利率,Govt-OIS EUR,EONIA/€STR − 欧元区 AAA 3个月收益率,近似,风险,利率,2004-09-07,-1.52,0.08,,-1.68
-US IG credit spread,美国投资级信用利差,IG Corp CDS USD,穆迪 Baa − 10年美债,近似,风险,信用,2000-01-03,-1.08,0.21,,-1.19
-US HY credit,美国高收益债,HY Corp CDS USD,HYG 对 IEF 久期对冲后的超额回撤,近似,风险,信用,2007-05-10,0.00,0.30,,-0.10
+US IG credit spread,美国投资级信用利差,IG Corp CDS USD,穆迪 Baa − 10年美债,近似,风险,信用,2000-01-03,-1.08,0.21,,-1.23
+US HY credit,美国高收益债,HY Corp CDS USD,HYG 对 IEF 久期对冲后的超额回撤,近似,风险,信用,2007-05-10,0.00,0.30,,-0.06
 EUR IG credit,欧元投资级信用,IG Corp CDS EUR,IEAC 对 IBGM 久期对冲后的超额回撤,近似,风险,信用,2009-04-06,-0.48,0.19,,-0.64
 EUR HY credit,欧元高收益债,HY Corp CDS EUR,IHYG 对 IBGM 久期对冲后的超额回撤,近似,风险,信用,2010-10-04,-0.05,0.54,是,-0.32
-EM sovereign IG,新兴市场主权债 投资级,IG Foreign Sovrn Bond Spread,EMB 对 IEF 久期对冲后的超额回撤,近似,风险,信用,2008-01-22,0.05,0.50,是,-0.04
-EM sovereign HY,新兴市场主权债 高收益,Sub IG Foreign Sovrn Bond Spread,EMHY 对 IEF 久期对冲后的超额回撤,近似,风险,信用,2012-05-03,0.20,0.63,是,0.06
+EM sovereign IG,新兴市场主权债 投资级,IG Foreign Sovrn Bond Spread,EMB 对 IEF 久期对冲后的超额回撤,近似,风险,信用,2008-01-22,0.05,0.50,是,-0.02
+EM sovereign HY,新兴市场主权债 高收益,Sub IG Foreign Sovrn Bond Spread,EMHY 对 IEF 久期对冲后的超额回撤,近似,风险,信用,2012-05-03,0.20,0.63,是,0.08
 Euro periphery spread,欧元区外围国债利差,Euro member Bond Spread,欧元区全体 − AAA 10年收益率（欧央行）,同一指标,风险,信用,2004-09-07,0.21,0.13,,0.05
-EURUSD vol,欧元/美元 波动率,EURUSD Imp Vol,欧元/美元 21日已实现波动率,近似,风险,外汇,2000-01-03,-0.59,0.31,,-0.67
-GBPUSD vol,英镑/美元 波动率,GBPUSD Imp Vol,英镑/美元 21日已实现波动率,近似,风险,外汇,2003-12-23,-0.63,0.19,,-0.75
-USDJPY vol,美元/日元 波动率,USDJPY Imp Vol,美元/日元 21日已实现波动率,近似,风险,外汇,2000-01-03,-1.13,0.00,,-1.11
-USDJPY yen-call demand,美元/日元 回撤（日元避险）,USDJPY Skew,美元/日元 距 63 日高点跌幅,弱近似,偏度/对冲,外汇,2000-01-03,-0.87,0.15,,-1.01
-AUDJPY yen-call demand,澳元/日元 回撤（套息平仓）,AUDJPY Skew,澳元/日元 距 63 日高点跌幅,弱近似,偏度/对冲,外汇,2003-12-05,0.82,0.66,是,0.20
-EURJPY yen-call demand,欧元/日元 回撤,EURJPY Skew,欧元/日元 距 63 日高点跌幅,弱近似,偏度/对冲,外汇,2003-01-29,0.84,0.39,,0.15
-Crude implied vol,原油 隐含波动率,Comdty Imp Vol Crude,Cboe OVX,同一指标,风险,大宗商品,2007-05-10,0.49,0.00,,0.14
-Gold implied vol,黄金 隐含波动率,Comdty Imp Vol Gold,Cboe GVZ,同一指标,风险,大宗商品,2008-06-03,2.40,1.66,是,1.45
-Copper vol,铜 波动率,Comdty Imp Vol Copper,COMEX 铜 21日已实现波动率,近似,风险,大宗商品,2000-09-22,0.58,0.74,是,0.88
-HY ETF turnover,高收益债 ETF 成交额,HY Bond Flow,HYG+JNK 成交额（5日均/1年均，取对数）,弱近似,资金流,信用,2007-10-08,0.25,1.51,是,-1.01
+EURUSD vol,欧元/美元 波动率,EURUSD Imp Vol,欧元/美元 21日已实现波动率,近似,风险,外汇,2000-01-03,-0.59,0.31,,-0.70
+GBPUSD vol,英镑/美元 波动率,GBPUSD Imp Vol,英镑/美元 21日已实现波动率,近似,风险,外汇,2003-12-23,-0.63,0.19,,-0.81
+USDJPY vol,美元/日元 波动率,USDJPY Imp Vol,美元/日元 21日已实现波动率,近似,风险,外汇,2000-01-03,-1.13,0.00,,-1.20
+USDJPY yen-call demand,美元/日元 回撤（日元避险）,USDJPY Skew,美元/日元 距 63 日高点跌幅,弱近似,偏度/对冲,外汇,2000-01-03,-0.87,0.15,,-1.04
+AUDJPY yen-call demand,澳元/日元 回撤（套息平仓）,AUDJPY Skew,澳元/日元 距 63 日高点跌幅,弱近似,偏度/对冲,外汇,2003-12-05,0.82,0.66,是,0.21
+EURJPY yen-call demand,欧元/日元 回撤,EURJPY Skew,欧元/日元 距 63 日高点跌幅,弱近似,偏度/对冲,外汇,2003-01-29,0.84,0.39,,0.18
+Crude implied vol,原油 隐含波动率,Comdty Imp Vol Crude,Cboe OVX,同一指标,风险,大宗商品,2007-05-10,0.49,0.00,,0.12
+Gold implied vol,黄金 隐含波动率,Comdty Imp Vol Gold,Cboe GVZ,同一指标,风险,大宗商品,2008-06-03,2.40,1.66,是,1.60
+Copper vol,铜 波动率,Comdty Imp Vol Copper,COMEX 铜 21日已实现波动率,近似,风险,大宗商品,2000-09-22,0.58,0.74,是,0.90
+HY ETF turnover,高收益债 ETF 成交额,HY Bond Flow,HYG+JNK 成交额（5日均/1年均，取对数）,弱近似,资金流,信用,2007-10-08,0.25,1.51,是,-0.80
 Nikkei Skew,日经225 偏度,Nikkei Skew,无免费数据,缺失,偏度/对冲,股票,,,,,
 ESTX50 Skew,欧洲斯托克50 偏度,ESTX50 Skew,无免费数据,缺失,偏度/对冲,股票,,,,,
 CDS Index Skew USD,美元 CDS 指数期权偏度,CDS Index Skew USD,无免费数据,缺失,偏度/对冲,信用,,,,,
