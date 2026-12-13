@@ -190,11 +190,17 @@ def to_panel(C, cal):
 
 
 def zscores(P, mode='full', window=None):
-    """BofA measures stress 'vs history since 2000' -> full-sample z by default."""
+    """'full' (default, dashboard level): BofA measures stress 'vs history since 2000', so the displayed GFSI uses the
+    full-sample z. It changes history with every update, so the trading signals use 'pit' instead (signals_lab.load)."""
     if mode == 'full':
         return (P - P.mean()) / P.std()
     if mode == 'expanding':
         m = P.expanding(min_periods=504).mean(); s = P.expanding(min_periods=504).std()
+        return (P - m) / s
+    if mode == 'pit':
+        # point in time: mean and sample std of each component up to the previous trading day (>= 504 observations),
+        # so a day's z never uses later data and later updates never rewrite it
+        m = P.expanding(min_periods=504).mean().shift(1); s = P.expanding(min_periods=504).std().shift(1)
         return (P - m) / s
     if mode == 'rolling':
         m = P.rolling(window, min_periods=window // 2).mean(); s = P.rolling(window, min_periods=window // 2).std()

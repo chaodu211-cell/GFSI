@@ -80,7 +80,9 @@ if __name__ == '__main__':
             else:
                 hit = mdd <= -C.TOP_HIT
                 verdict = ('之后跌超 8%' if hit else '误报') if done else ('已跌超 8%' if hit else '待验证')
-            rows.append(dict(date=f'{d:%Y-%m-%d}', kind=kind, verdict=verdict,
+            # 2000-2009 come from a rule picked on those same years: shown, never traded
+            shown = '样本内' + kind if kind != '顶部预警' and d.year < C.ROLL_FIRST else kind
+            rows.append(dict(date=f'{d:%Y-%m-%d}', kind=shown, verdict=verdict,
                              sample='样本内' if d.year < C.ROLL_FIRST else '样本外',
                              pct3y='' if np.isnan(x.pct3y) else str(int(round(x.pct3y * 100))),
                              ret20=txt(x.ret20), ddhi=txt(x.ddhi), credit20=txt(x.credit20, 2), g20=txt(x.g20, 2),
