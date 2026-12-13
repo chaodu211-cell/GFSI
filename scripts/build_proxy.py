@@ -100,18 +100,44 @@ def vol_spike(v, short=5, long=252):
 
 
 # --------------------------------------------------------------------------- components
+# Yahoo's daily FX close labelled D is the level of the evening before from 2010-08-04 on (all pairs switched
+# that day; before it the close was same-day). The nightly run reading day D gets exactly that value.
+YAHOO_FX_SWITCH = pd.Timestamp('2010-08-04')
+
+
+def next_bday(s):
+    """relabel each observation with the next business day (the observations and their spacing stay)"""
+    s = s.dropna()
+    s = pd.Series(s.values, index=s.index + pd.offsets.BDay(1))
+    return s[~s.index.duplicated(keep='last')].sort_index()
+
+
+def yahoo_fx(y):
+    """Yahoo FX on today's convention throughout: same-day closes before the switch move to the next business day"""
+    y = y.dropna()
+    s = pd.concat([next_bday(y[y.index < YAHOO_FX_SWITCH]), y[y.index >= YAHOO_FX_SWITCH]])
+    return s[~s.index.duplicated(keep='last')].sort_index()
+
+
+def h10_fx(h10, y):
+    """Fed H.10 noon rate of the previous business day; Yahoo for the days after the latest published H.10 week"""
+    h, t = next_bday(h10), yahoo_fx(y)
+    return pd.concat([h, t[t.index > h.index[-1]]])
+
+
 def build_components(d, fx='mixed'):
-    """fx='mixed' (dashboard): Fed H.10 noon rates, the latest week (not yet published) filled from Yahoo.
-    fx='h10' (trading signals): H.10 only, so history and the live reading come from one source; see asof()."""
+    """fx='mixed' (dashboard): H.10 noon rates, the latest week (not yet published) filled from Yahoo, Yahoo crosses as is.
+    fx='asof' (trading signals): every FX series reads the previous day's level, which is what the run has each morning."""
     f, y1, y2, pc = d['fred'], d['y1'], d['y2'], d['pc']
     if fx == 'mixed':
         usd_eur = f['DEXUSEU'].combine_first(y1['EURUSD'])
         usd_jpy = f['DEXJPUS'].combine_first(y1['USDJPY'])
-    elif fx == 'h10':
-        usd_eur, usd_jpy = f['DEXUSEU'].dropna(), f['DEXJPUS'].dropna()
+        gbp, aud_jpy, eur_jpy = y2['GBPUSD'], y1['AUDJPY'], y2['EURJPY']
+    elif fx == 'asof':
+        usd_eur, usd_jpy = h10_fx(f['DEXUSEU'], y1['EURUSD']), h10_fx(f['DEXJPUS'], y1['USDJPY'])
+        gbp, aud_jpy, eur_jpy = yahoo_fx(y2['GBPUSD']), yahoo_fx(y1['AUDJPY']), yahoo_fx(y2['EURJPY'])
     else:
         raise ValueError(fx)
-    gbp = y2['GBPUSD']
     C = {}   # name -> (series, pillar, asset class, region, BofA counterpart, proxy description, quality)
     def add(name, s, pillar, ac, region, bofa, desc, q):
         C[name] = (s, pillar, ac, region, bofa, desc, q)
@@ -165,9 +191,9 @@ def build_components(d, fx='mixed'):
     add('USDJPY vol', rvol(usd_jpy), 'Risk', 'FX', 'Japan', 'USDJPY Imp Vol', 'USDJPY 21d realised vol', 'approx')
     add('USDJPY yen-call demand', drawdown(usd_jpy), 'Skew', 'FX', 'Japan', 'USDJPY Skew',
         'USDJPY % below 63d high (yen strength)', 'weak')
-    add('AUDJPY yen-call demand', drawdown(y1['AUDJPY']), 'Skew', 'FX', 'Japan', 'AUDJPY Skew',
+    add('AUDJPY yen-call demand', drawdown(aud_jpy), 'Skew', 'FX', 'Japan', 'AUDJPY Skew',
         'AUDJPY % below 63d high', 'weak')
-    add('EURJPY yen-call demand', drawdown(y2['EURJPY']), 'Skew', 'FX', 'Japan', 'EURJPY Skew',
+    add('EURJPY yen-call demand', drawdown(eur_jpy), 'Skew', 'FX', 'Japan', 'EURJPY Skew',
         'EURJPY % below 63d high', 'weak')
 
     # ---------------- Commodities
@@ -200,24 +226,14 @@ def to_panel(C, cal):
 # FRED H.15 / CP / Baa and the ECB yield-curve and ESTR series for day D appear on D+1.
 LATE_1D = ['USD bills vs policy rate', 'USD funding spread', 'US IG credit spread',
            'EUR rates vol', 'EUR bills vs policy rate', 'Euro periphery spread']
-# Fed H.10 is released on Mondays and covers the week to the previous Friday.
-H10_WEEKLY = ['EURUSD vol', 'USDJPY vol', 'USDJPY yen-call demand']
-
-
-def h10_cutoff(day):
-    """last H.10 date published by the run that reads `day`: the Friday before the latest Monday <= day"""
-    return day - pd.Timedelta(days=day.weekday() + 3)
 
 
 def asof(P):
     """align the panel to what the run reading each day could have had, so history and live readings agree
-    (trading signals only; build the H.10 components with fx='h10')"""
+    (trading signals only; FX is aligned when the components are built, fx='asof')"""
     P = P.copy()
     for c in LATE_1D:
         P[c] = P[c].shift(1)
-    for c in H10_WEEKLY:
-        s = P[c].dropna()
-        P[c] = [s.asof(h10_cutoff(day)) if len(s) else np.nan for day in P.index]
     return P
 
 
@@ -267,7 +283,7 @@ def css_state(br, on=0.25, off=0.25, min_n=10, rule='symmetric'):
 def main(zmode='full'):
     d = load_all()
     signals = zmode == 'pit'          # trading signals: one FX source, readings as of publication
-    C = build_components(d, fx='h10' if signals else 'mixed')
+    C = build_components(d, fx='asof' if signals else 'mixed')
     cal = pd.bdate_range(START, d['VIX'].index.max())
     cal = cal[cal.isin(d['VIX'].index) | cal.isin(d['y1']['SPX'].dropna().index)]   # US trading days
     P = to_panel(C, cal)
