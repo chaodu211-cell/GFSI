@@ -100,10 +100,17 @@ def vol_spike(v, short=5, long=252):
 
 
 # --------------------------------------------------------------------------- components
-def build_components(d):
+def build_components(d, fx='mixed'):
+    """fx='mixed' (dashboard): Fed H.10 noon rates, the latest week (not yet published) filled from Yahoo.
+    fx='h10' (trading signals): H.10 only, so history and the live reading come from one source; see asof()."""
     f, y1, y2, pc = d['fred'], d['y1'], d['y2'], d['pc']
-    usd_eur = f['DEXUSEU'].combine_first(y1['EURUSD'])
-    usd_jpy = f['DEXJPUS'].combine_first(y1['USDJPY'])
+    if fx == 'mixed':
+        usd_eur = f['DEXUSEU'].combine_first(y1['EURUSD'])
+        usd_jpy = f['DEXJPUS'].combine_first(y1['USDJPY'])
+    elif fx == 'h10':
+        usd_eur, usd_jpy = f['DEXUSEU'].dropna(), f['DEXJPUS'].dropna()
+    else:
+        raise ValueError(fx)
     gbp = y2['GBPUSD']
     C = {}   # name -> (series, pillar, asset class, region, BofA counterpart, proxy description, quality)
     def add(name, s, pillar, ac, region, bofa, desc, q):
@@ -189,6 +196,31 @@ def to_panel(C, cal):
     return P[P.index >= START]
 
 
+# Publication lags. The nightly run starts the next morning (UTC), before these are out for the day it reads:
+# FRED H.15 / CP / Baa and the ECB yield-curve and ESTR series for day D appear on D+1.
+LATE_1D = ['USD bills vs policy rate', 'USD funding spread', 'US IG credit spread',
+           'EUR rates vol', 'EUR bills vs policy rate', 'Euro periphery spread']
+# Fed H.10 is released on Mondays and covers the week to the previous Friday.
+H10_WEEKLY = ['EURUSD vol', 'USDJPY vol', 'USDJPY yen-call demand']
+
+
+def h10_cutoff(day):
+    """last H.10 date published by the run that reads `day`: the Friday before the latest Monday <= day"""
+    return day - pd.Timedelta(days=day.weekday() + 3)
+
+
+def asof(P):
+    """align the panel to what the run reading each day could have had, so history and live readings agree
+    (trading signals only; build the H.10 components with fx='h10')"""
+    P = P.copy()
+    for c in LATE_1D:
+        P[c] = P[c].shift(1)
+    for c in H10_WEEKLY:
+        s = P[c].dropna()
+        P[c] = [s.asof(h10_cutoff(day)) if len(s) else np.nan for day in P.index]
+    return P
+
+
 def zscores(P, mode='full', window=None):
     """'full' (default, dashboard level): BofA measures stress 'vs history since 2000', so the displayed GFSI uses the
     full-sample z. It changes history with every update, so the trading signals use 'pit' instead (signals_lab.load)."""
@@ -234,10 +266,13 @@ def css_state(br, on=0.25, off=0.25, min_n=10, rule='symmetric'):
 
 def main(zmode='full'):
     d = load_all()
-    C = build_components(d)
+    signals = zmode == 'pit'          # trading signals: one FX source, readings as of publication
+    C = build_components(d, fx='h10' if signals else 'mixed')
     cal = pd.bdate_range(START, d['VIX'].index.max())
     cal = cal[cal.isin(d['VIX'].index) | cal.isin(d['y1']['SPX'].dropna().index)]   # US trading days
     P = to_panel(C, cal)
+    if signals:
+        P = asof(P)
     Z = zscores(P, zmode)
     meta = pd.DataFrame({k: dict(pillar=v[1], asset_class=v[2], region=v[3], bofa_component=v[4],
                                  proxy=v[5], quality=v[6], start=P[k].first_valid_index().date())

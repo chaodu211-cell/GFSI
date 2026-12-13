@@ -5,7 +5,8 @@ import numpy as np, pandas as pd
 import build_proxy as bp, calibrate as cb, evaluate as ev, market as mk
 
 def load(zmode='pit'):
-    """signal inputs on point-in-time z scores (no later data in any day's reading)"""
+    """signal inputs on point-in-time z scores, with each component as of its publication (build_proxy.asof):
+    no day's reading uses data the next morning's run could not have had"""
     d, C, P, Z, meta, gfsi, sub, br0, dz = bp.main(zmode)
     up = Z - Z.rolling(11, min_periods=10).min()
     dn = Z - Z.rolling(11, min_periods=10).max()
