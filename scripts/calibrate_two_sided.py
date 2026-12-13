@@ -18,11 +18,21 @@ Everything below was fixed before the first run and is not tuned on 2013+ result
                    signal; it was replaced by a hard minimum of 8 signals, and later by this shrinkage (K=10, set from
                    the rule's frequency of ~0.7 signals a year, before comparing out-of-sample results; see tradeoff.py).
                    With K=10 the selected rules are the same as with the hard minimum.
-  * calibration window: rolling 10 years (changed from the fixed 2000-2012 in-sample split). At the start of every year
-    Y >= 2010 the rule is re-selected on the 10 years before Y, using only signals dated at least 64 trading days before
-    1 January of Y (so every outcome is known), and that rule produces the signals of year Y. 2010 onwards is therefore
-    out-of-sample; 2000-2009 shows the signals of the first rule (selected on 2000-2009), i.e. in-sample.
-    The earlier fixed split (in-sample 2000-2012, out-of-sample 2013+) is kept in walk_forward() for the research scripts.
+  * calibration window (changed from the fixed 2000-2012 in-sample split):
+      bottom  selected once, at the start of 2010, on 2000-2009 signals dated at least 64 trading days before
+              1 January 2010 (so every outcome is known); that rule produces the signals of every year since.
+      top     re-selected at the start of every year Y >= 2010 on the 10 years before Y, with the same 64-day cut;
+              that rule produces the warnings of year Y.
+    2010 onwards is therefore out-of-sample; 2000-2009 shows the signals of the first rules (selected on 2000-2009),
+    i.e. in-sample. The earlier fixed split (in-sample 2000-2012, out-of-sample 2013+) is kept in walk_forward() for the
+    research scripts.
+    Why the bottom rule is no longer re-selected: the candidates' scores were often less than 0.01 apart, so small data
+    changes (a different FX timing, one day of publication lag) switched the yearly pick and added or removed whole
+    signals, e.g. 2014-10, 2015-08 and 2020-09. Four ways of choosing were compared under rules fixed in advance (rolling
+    10 years, all history, keep the current rule unless another beats it by 0.1, choose once in 2010) across 4 data
+    versions, 43 percentile windows (378-1260 days) and 31 leave-one-component-out panels: choosing once changed the
+    fewest signals in all three tests (on average 1.0 unmatched signals between data versions, against 3.0 for the
+    rolling re-selection) and had the highest out-of-sample hit rate (6/11 against 2/6, December 2026 data).
 """
 import sys, os, itertools, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -157,6 +167,14 @@ def yearly_picks(cands, R, kind, X, years=ROLL_YEARS, first=ROLL_FIRST):
     return out
 
 
+def frozen_picks(cands, R, kind, X, first=ROLL_FIRST, years=ROLL_YEARS):
+    """the rule selected once at the start of `first` on the `years` years before it, used for every year from then on"""
+    idx = X.index
+    cut = idx[max(0, idx.searchsorted(pd.Timestamp(f'{first}-01-01')) - 64)]
+    key = select(cands, R, kind, cut, pd.Timestamp(f'{first - years}-01-01'), X)[0]
+    return {Y: key for Y in range(first, idx[-1].year + 1)}
+
+
 def assemble(sigfn, picks, idx):
     """signals of each calendar year from that year's rule; years before the first pick use the first rule"""
     first, res = min(picks), []
@@ -166,9 +184,10 @@ def assemble(sigfn, picks, idx):
 
 
 def rolling_signals(X, R):
-    """rolling-calibrated bottom signals, their unfiltered candidates, top warnings and the yearly picks"""
+    """bottom signals of the rule selected once in 2010, their unfiltered candidates, rolling-calibrated top warnings
+    and the picks of every year"""
     B, T = grids(X)
-    PB, PT = yearly_picks(B, R, 'bottom', X), yearly_picks(T, R, 'top', X)
+    PB, PT = frozen_picks(B, R, 'bottom', X), yearly_picks(T, R, 'top', X)
     raw = assemble(lambda k: L.first_days((X.pmax10 >= k[1]) & (X.ret20 <= -k[2]), COOLDOWN), PB, X.index)
     return assemble(lambda k: B[k], PB, X.index), raw, assemble(lambda k: T[k], PT, X.index), PB, PT
 
@@ -206,6 +225,6 @@ if __name__ == '__main__':
     print('\nchosen bottom without filter: IS', outcome(R, window(nf, b=IS_END), 'bottom'), 'OS', outcome(R, window(nf, OS_START), 'bottom'))
     json.dump({'bottom': list(out['bottom'][1:]), 'top': list(out['top'][1:])}, open(os.path.join(bp.OUT, 'two_sided_selected.json'), 'w'))
     pd.concat(picks_all).to_csv(os.path.join(bp.OUT, 'walkforward_picks.csv'), index=False)
-    PB, PT = yearly_picks(B, R, 'bottom', X), yearly_picks(T, R, 'top', X)
-    print('\nROLLING 10-YEAR PICKS (used by two_sided.py):')
+    PB, PT = frozen_picks(B, R, 'bottom', X), yearly_picks(T, R, 'top', X)
+    print('\nPICKS USED BY two_sided.py (bottom selected once in 2010, top rolling 10 years):')
     for Y in PB: print(Y, PB[Y][1:], PT[Y][1:])

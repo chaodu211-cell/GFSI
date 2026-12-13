@@ -1,7 +1,8 @@
 """Two-sided warnings on top of the proxy GFSI, calibrated for the chosen market (default Nasdaq Composite).
 
-Rules are re-selected at the start of every year on the previous 10 years (rolling window, procedure fixed in advance,
-see calibrate_two_sided.py). Candidate families:
+The bottom rule was selected once, at the start of 2010, on 2000-2009 and is used for every year since; the top rule is
+re-selected at the start of every year on the previous 10 years (procedure fixed in advance, see calibrate_two_sided.py).
+Candidate families:
   Bottom signal: within the last 10 trading days the GFSI reached >= p-th percentile of its trailing 3-year history,
                  AND the index fell >= r% over the last 20 trading days, AND a trend filter passes.
   Top warning:   GFSI up >= k over 20 trading days (family A also: credit stress up >= c) while the index is within q%
@@ -91,14 +92,16 @@ if __name__ == '__main__':
     S = pd.DataFrame(rows).sort_values('date').reset_index(drop=True)
     S.to_csv(os.path.join(WEB, 'signals.csv'), index=False)
 
-    # the rule used in every year
+    # the rule used in every year, and the data each was selected on (bottom: once, in 2010)
     idx = X.index
+    def train(Y):
+        cut = idx[max(0, idx.searchsorted(pd.Timestamp(f'{Y}-01-01')) - 64)]
+        return f'{max(Y - C.ROLL_YEARS, 2000)}-01 至 {cut:%Y-%m}'
     rr = []
     for Y in PB:
-        cut = idx[max(0, idx.searchsorted(pd.Timestamp(f'{Y}-01-01')) - 64)]
         kb, kt = PB[Y], PT[Y]
-        rr.append(dict(year=str(Y) if Y > C.ROLL_FIRST else f'2000–{Y}', train=f'{max(Y - C.ROLL_YEARS, 2000)}-01 至 {cut:%Y-%m}',
-                       bottom=bdesc(kb), bfilter=FILT[kb[3]], top=tdesc(kt)))
+        rr.append(dict(year=str(Y) if Y > C.ROLL_FIRST else f'2000–{Y}', btrain=train(C.ROLL_FIRST),
+                       bottom=bdesc(kb), bfilter=FILT[kb[3]], ttrain=train(Y), top=tdesc(kt)))
     pd.DataFrame(rr).to_csv(os.path.join(WEB, 'rules.csv'), index=False)
 
     # statistics vs base rates

@@ -98,14 +98,15 @@ LAYOUT: title + finding, four figures, range row, charts top to bottom, tables, 
 <section class='g-sec' id='s-two'>
 <h2>双向预警：纳斯达克的底部信号与顶部预警</h2>
 <p>原 CSS 在下跌刚开始、宽度第一次放大时就触发，所以常落在顶部附近。这里拆成底部信号和顶部预警两条规则，都针对纳斯达克综合指数。模型只做预警，不涉及仓位怎么调整。</p>
-<p>校准用滚动十年窗口：每年年初，只用此前 10 年的数据（只取结果已经知道的信号），从事先写死的候选参数里按同一标准重新挑一次，挑出的规则用于当年。所以 2010 年起每一年的信号都是样本外；2000–2009 年用的是第一次校准（依据 2000–2009 年数据）挑出的规则，属于样本内。</p>
-<p class='g-lab'>当前规则：<span data-draw='rYear' data-source='rules'>—</span> 年使用，依据 <span data-draw='rTrain' data-source='rules'>—</span> 的数据挑选</p>
+<p>校准：底部信号的规则只在 2010 年初挑一次，依据 2000–2009 年、且之后 3 个月结果已经知道的信号，从事先写死的候选参数里按固定标准挑出，此后每年沿用。顶部预警用滚动十年窗口：每年年初只用此前 10 年的数据按同一方式重新挑一次，挑出的规则用于当年。所以 2010 年起的信号都是样本外；2000–2009 年用的是依据同一时期挑出的规则，属于样本内。</p>
+<p>底部规则原来也每年重挑，但候选规则的得分常常相差不到 0.01，数据稍有变动（比如汇率取前一天还是当天的价）就换成另一条规则，整次信号随之出现或消失。事先定好判据比较了四种挑法：滚动十年、用全部历史、新规则高出 0.1 分才换、只挑一次。在不同数据口径、分位窗口和去掉单个成分的检验里，只挑一次变动最少，样本外命中率也最高。</p>
+<p class='g-lab'>当前规则：<span data-draw='rYear' data-source='rules'>—</span> 年使用；底部信号依据 <span data-draw='rBTrain' data-source='rules'>—</span> 的数据挑选，此后不再重挑；顶部预警依据 <span data-draw='rTTrain' data-source='rules'>—</span> 的数据挑选</p>
 <ul class='g-rules'>
 <li><b>底部信号：</b><span data-draw='rBot' data-source='rules'>—</span>。</li>
 <li><b>趋势过滤：</b><span data-draw='rFilt' data-source='rules'>—</span>。用来去掉熊市里接连出现的假底部。</li>
 <li><b>85% 门槛新增的底部点（红框绿三角）：</b>把当年规则的分位门槛提高到 85% 时，与正常信号不是同一次（相隔超过 5 个交易日）的点；当年规则的门槛已在 85% 以上时不另标。目前共 <span data-draw='n85' data-source='signals'>—</span> 个，样本太少，未做统计检验。</li>
 <li><b>顶部预警：</b><span data-draw='rTop' data-source='rules'>—</span>。</li>
-<li>底部信号和顶部预警每次触发后 60 个交易日内不再重复。每年使用的参数见下方“每年的校准结果”。</li>
+<li>底部信号和顶部预警每次触发后 60 个交易日内不再重复。每年使用的参数见下方“每年使用的规则”。</li>
 </ul>
 <div class='g-kpis' style='margin-top:var(--cds-gap-lg)'>
 <div class='g-card' id='k-bot'>
@@ -160,7 +161,7 @@ LAYOUT: title + finding, four figures, range row, charts top to bottom, tables, 
 <tbody data-draw='tSigStats'></tbody>
 </table>
 </div>
-<p class='g-note'>命中的定义：底部信号为触发日收盘价距前后 3 个月最低收盘价不到 5%，基准是所有交易日；顶部预警为之后 3 个月内最大回撤 ≥ 8%（纳指波动约为全球股市的 1.5 倍，按比例放大了原来的 5%），基准是纳指距 52 周高点 5% 以内的交易日。样本外一行就是滚动校准的实际记录：每个信号都来自用它之前 10 年数据挑出的规则。尚未满 3 个月的信号不计入。</p>
+<p class='g-note'>命中的定义：底部信号为触发日收盘价距前后 3 个月最低收盘价不到 5%，基准是所有交易日；顶部预警为之后 3 个月内最大回撤 ≥ 8%（纳指波动约为全球股市的 1.5 倍，按比例放大了原来的 5%），基准是纳指距 52 周高点 5% 以内的交易日。样本外一行就是实际记录：底部信号都来自 2010 年初依据 2000–2009 年挑出的规则，顶部预警都来自用它之前 10 年数据挑出的规则。尚未满 3 个月的信号不计入。</p>
 <p class='g-note'>顶部预警在纳指上区分力有限：样本外命中率只比基准高几个百分点，之后 3 个月的收益也和基准差不多。用 GFSI 全部特征做逻辑回归，样本外区分“3 个月内跌超 8%”的 AUC 约 0.5，区分底部约 0.7。压力在底部集中爆发，在顶部却往往还在回落，所以顶部预警只作参考。底部信号加了趋势过滤后，熊市里的连续假底部大多被去掉了，但 2020 年 3 月、2022 年 1 月这种急跌后继续下跌的第一次信号仍会失手。</p>
 <details>
 <summary>全部底部信号、被过滤的信号与顶部预警明细</summary>
@@ -172,14 +173,14 @@ LAYOUT: title + finding, four figures, range row, charts top to bottom, tables, 
 </div>
 </details>
 <details>
-<summary>每年的校准结果（滚动十年）</summary>
+<summary>每年使用的规则</summary>
 <div class='g-scroll'>
 <table class='g-tbl' id='t-rules' data-source='rules' data-row-key='year'>
-<thead><tr><th data-field='year'>使用年份</th><th data-field='train'>依据的数据</th><th data-field='bottom'>底部信号</th><th data-field='bfilter'>趋势过滤</th><th data-field='top'>顶部预警</th></tr></thead>
+<thead><tr><th data-field='year'>使用年份</th><th data-field='bottom'>底部信号</th><th data-field='bfilter'>趋势过滤</th><th data-field='btrain'>底部依据的数据</th><th data-field='top'>顶部预警</th><th data-field='ttrain'>顶部依据的数据</th></tr></thead>
 <tbody data-draw='tRules'></tbody>
 </table>
 </div>
-<p class='g-note'>每年年初只用此前 10 年、且之后 3 个月结果已经知道的信号挑选（最早一次只有 2000–2009 年的数据）。候选参数、命中定义和打分方法固定不变。</p>
+<p class='g-note'>底部规则只在 2010 年初挑一次（依据 2000–2009 年、且之后 3 个月结果已经知道的信号），之后每年沿用；顶部预警每年年初只用此前 10 年、且之后 3 个月结果已经知道的信号重新挑选（最早一次只有 2000–2009 年的数据）。候选参数、命中定义和打分方法固定不变。</p>
 </details>
 </section>
 <section class='g-sec' id='s-gfsi'>
@@ -647,9 +648,9 @@ const statRow = (rule, pre) => { const r = dash.data('sigstats'); if (r.status !
 const stMark = (row, f) => ({ 'data-source': 'sigstats', 'data-field': f, 'data-where': 'rule=' + enc(row.rule) + '&period=' + enc(row.period) });
 for (const [nm, rule, f] of [['sBotHit', '底部信号', 'hit'], ['sBotBase', '底部信号', 'base_pct'], ['sCssHit', '原 CSS 代理（当抄底信号用）', 'hit'], ['sTopHit', '顶部预警', 'hit'], ['sTopBase', '顶部预警', 'base_pct']])
 dash.draw(nm, (el) => { const S = statRow(rule, '2010–'); setText(el, S.status, S.row ? String(S.row[f]) : '', S.row && stMark(S.row, f)); });
-dash.draw('tRules', (el) => tableBody(el, 'rules', ['year', 'train', 'bottom', 'bfilter', 'top'].map((k) => ({ k })), { sort: (a, b) => (a.year < b.year ? 1 : -1) }));
+dash.draw('tRules', (el) => tableBody(el, 'rules', ['year', 'bottom', 'bfilter', 'btrain', 'top', 'ttrain'].map((k) => ({ k })), { sort: (a, b) => (a.year < b.year ? 1 : -1) }));
 const rLast = () => { const r = dash.data('rules'); if (r.status !== 'ok' || !r.data.length) return { status: r.status === 'ok' ? 'empty' : r.status }; return { status: 'ok', row: r.data[r.data.length - 1] }; };
-for (const [nm, f] of [['rYear', 'year'], ['rTrain', 'train'], ['rBot', 'bottom'], ['rFilt', 'bfilter'], ['rTop', 'top']])
+for (const [nm, f] of [['rYear', 'year'], ['rBTrain', 'btrain'], ['rTTrain', 'ttrain'], ['rBot', 'bottom'], ['rFilt', 'bfilter'], ['rTop', 'top']])
 dash.draw(nm, (el) => { const L = rLast(); setText(el, L.status, L.row ? String(L.row[f]) : '', L.row && { 'data-source': 'rules', 'data-field': f, 'data-where': 'year=' + enc(L.row.year) }); });
 dash.draw('n85', (el) => { const r = dash.data('signals'); setText(el, r.status, r.status === 'ok' ? String(r.data.filter((d) => d.kind === '85% 门槛新增底部').length) : ''); });
 const CHARTS = ['cTwo', 'cPct', 'cGfsi', 'cBreadth', 'cEq', 'cCmp'];
