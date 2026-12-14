@@ -1,0 +1,7 @@
+engine,gfsi_above_cap,signals,cagr,mdd,worst_mdd_all_shifted,all_at,worst_mdd_2011_shifted,at_2011,worst_mdd_params,params_at
+as_is,true,B0,87.9,-39.1,-41.2,-1,-41.2,-1,,
+as_is,true,B1,93.8,-39.1,-41.2,-1,-41.2,-1,-41.2,p=0.76
+as_is,false,B0,90.3,-37.4,-49.3,-3,-49.3,-3,,
+as_is,false,B1,97.3,-37.4,-49.3,-3,-49.3,-3,-49.3,p=0.64
+blue_capped,true,B0,88.9,-37.9,-39.9,-1,-39.9,-1,,
+blue_capped,true,B1,94.9,-37.9,-39.9,-1,-39.9,-1,-39.9,p=0.76

@@ -67,7 +67,7 @@ python update.py        # 下载全部免费数据并重算，约 3–5 分钟�
 
 **顶部预警区分力有限**：样本外命中率 29%，基准 22%，之后 3 个月收益和基准差不多。`scripts/predictability.py` 用 GFSI 全部特征做逻辑回归，样本外区分“3 个月内跌超 8%”的 AUC 约 0.5，区分底部约 0.7。
 
-研究过程中的脚本：`signals_lab.py`（事件研究工具）、`turning_points.py`（顶底拐点特征，生成 `output/feats.pkl`）、`two_sided_grid*.py`（早期探索用的参数网格，已被 `calibrate_two_sided.py` 取代）、`predictability.py`（可预测性检验，需先运行 `turning_points.py`）、`bottom_confirm.py`、`bottom_drawdown.py` 和 `bottom_confirm_strategy.mjs`（底部信号“等确认再入场”与“距近期高点回撤”的预注册检验，判据和结果在 `output/bottom_confirm/`、`output/bottom_drawdown/`）、`bottom_ensemble.py` 和 `bottom_ensemble_strategy.mjs`（36 条底部规则合议的预注册检验，配合只打在 strategy- 临时副本上的研究补丁 `strategy_gfsi_weights.mjs`；`strategy_blue_capped.mjs`、`bottom_ensemble_bluecap.mjs` 是附带的描述性检查；判据和结果在 `output/bottom_ensemble/`）。
+研究过程中的脚本：`signals_lab.py`（事件研究工具）、`turning_points.py`（顶底拐点特征，生成 `output/feats.pkl`）、`two_sided_grid*.py`（早期探索用的参数网格，已被 `calibrate_two_sided.py` 取代）、`predictability.py`（可预测性检验，需先运行 `turning_points.py`）、`bottom_confirm.py`、`bottom_drawdown.py` 和 `bottom_confirm_strategy.mjs`（底部信号“等确认再入场”与“距近期高点回撤”的预注册检验，判据和结果在 `output/bottom_confirm/`、`output/bottom_drawdown/`）、`bottom_ensemble.py` 和 `bottom_ensemble_strategy.mjs`（36 条底部规则合议的预注册检验，配合只打在 strategy- 临时副本上的研究补丁 `strategy_gfsi_weights.mjs`；`strategy_blue_capped.mjs`、`bottom_ensemble_bluecap.mjs`、`bottom_ensemble_cap_days.mjs` 是附带的描述性检查；判据和结果在 `output/bottom_ensemble/`）。
 
 **与芝加哥联储 NFCI 的对比**（`scripts/compare_nfci.py`，结果在 `output/nfci_compare/`）：只把压力指数换成 NFCI（周度，按次周三发布计入），规则、滚动十年校准和命中标准都不变。NFCI 每周整段重估，FRED 上只有最新版本，所以另从 ALFRED 读取 2011 年 5 月以来每周三当时的版本做实时检验。
 
