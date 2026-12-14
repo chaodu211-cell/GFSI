@@ -3,6 +3,7 @@
 // (tracked Exeter and c94), then criteria S2-S5.
 //
 //   STRATEGY_DIR=../strategy- node scripts/bottom_confirm_strategy.mjs
+//   BC_OUT=bottom_drawdown ... runs the same on output/bottom_drawdown/ (bottom_drawdown.py)
 //
 // STRATEGY_DIR must be a strategy- checkout with public/custom-inputs.json restored
 // (node scripts/build-pages.mjs --restore-only). S1 (the five criteria) is check.mjs in that repository:
@@ -15,7 +16,7 @@ import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 
 const DIR = resolve(process.env.STRATEGY_DIR ?? '../strategy-') + '/';
-const OUT = new URL('../output/bottom_confirm/', import.meta.url);
+const OUT = new URL(`../output/${process.env.BC_OUT ?? 'bottom_confirm'}/`, import.meta.url);
 const SPLIT = '2016-10-21', REV = '0'.repeat(40), THROUGH = '2026-12-11';
 const {loadEngine, run, summary, clone} = await import(pathToFileURL(DIR + 'scripts/robustness/lib.mjs').href);
 
@@ -79,7 +80,7 @@ if (!isMainThread) {
   for (const cfg of ['tracked', 'c94']) {
     const b0 = pick(f => f === 'main', 'B0', cfg)[0];
     const W0 = pick(f => f === 'win', 'B0', cfg), DL0 = pick(f => f === 'data' || f === 'loo', 'B0', cfg), SH0 = pick(f => f === 'shift', 'B0', cfg);
-    for (const rule of ['B0', 'B1', 'Tp', 'Tb', 'Tpb']) {
+    for (const rule of Object.keys(main)) {
       const m = pick(f => f === 'main', rule, cfg)[0];
       const W = pick(f => f === 'win', rule, cfg), DL = pick(f => f === 'data' || f === 'loo', rule, cfg);
       const SH = pick(f => f === 'shift', rule, cfg), P = pick(f => f === 'param', rule, cfg);
