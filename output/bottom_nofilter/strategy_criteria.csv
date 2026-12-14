@@ -1,0 +1,5 @@
+cfg,rule,cagr,mdd,sharpe,R_days,R,S2_worst,S2_median_cagr,S2,S3_worst,S3_at,S3,S4_worst,S4_at,S4,S5_worst,S5_at,S5_median_cagr,S5
+s12,B1,93.8,-39.1,1.582,16,true,-41.2,92.9,true,-41.2,mixedFX,true,-41.2,all-1,true,-41.2,p=0.76,93.8,true
+s12,B1n,95.8,-39.1,1.584,17,false,-41.2,93.7,true,-41.2,mixedFX,true,-41.2,all-1,true,-41.9,p=0.88,95.8,true
+cap,B1,94.9,-37.9,1.591,0,true,-39.9,93.7,true,-39.9,mixedFX,true,-39.9,all-1,true,-39.9,p=0.76,94.9,true
+cap,B1n,96.9,-38.6,1.593,1,false,-39.9,94.6,true,-39.9,mixedFX,true,-39.9,all-1,true,-41.9,p=0.92,96.9,true
