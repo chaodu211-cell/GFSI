@@ -35,6 +35,8 @@ jobs:
       - run: pip install -r requirements.txt
       - name: Download free data and rebuild
         if: github.event_name != 'push'
+        env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
         run: ./run_all.sh
       - name: Commit refreshed results
         if: github.event_name != 'push'

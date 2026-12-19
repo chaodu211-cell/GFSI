@@ -1,5 +1,5 @@
-"""Download FRED series via the public fredgraph.csv endpoint (no API key)."""
-import os, io, time, concurrent.futures as cf
+"""Download FRED series: the official API if FRED_API_KEY is set, else the public fredgraph.csv endpoint."""
+import os, io, re, time, concurrent.futures as cf
 import pandas as pd, requests
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SERIES = [
@@ -19,24 +19,42 @@ SERIES = [
  # official stress indices
  'STLFSI4','NFCI','ANFCI','KCFSI',
 ]
+KEY = os.environ.get('FRED_API_KEY', '').strip()
+if not re.fullmatch(r'[0-9a-f]{32}', KEY):
+    KEY = ''
+def fetch(sid):
+    """Official FRED API when FRED_API_KEY is set (fredgraph.csv refuses most requests from CI runners)."""
+    if KEY:
+        r = requests.get('https://api.stlouisfed.org/fred/series/observations',
+                         params={'series_id': sid, 'api_key': KEY, 'file_type': 'json'}, timeout=60)
+        if r.status_code != 200:
+            return None, r.status_code
+        obs = r.json().get('observations') or []
+        s = pd.Series({pd.Timestamp(o['date']): pd.to_numeric(o['value'], errors='coerce') for o in obs},
+                      name=sid, dtype=float)
+        return (s.sort_index(), None) if len(s) else (None, 'empty')
+    r = requests.get(f'https://fred.stlouisfed.org/graph/fredgraph.csv?id={sid}', timeout=60)
+    if r.status_code == 200 and r.text[:4] in ('obse', 'DATE'):
+        df = pd.read_csv(io.StringIO(r.text))
+        df.columns = ['date', sid]
+        df['date'] = pd.to_datetime(df['date'])
+        df[sid] = pd.to_numeric(df[sid], errors='coerce')
+        return df.set_index('date')[sid], None
+    return None, r.status_code
 def get(sid):
     last = None
     for k in range(5):
         try:
-            r = requests.get(f'https://fred.stlouisfed.org/graph/fredgraph.csv?id={sid}', timeout=60)
-            if r.status_code == 200 and r.text[:4] in ('obse', 'DATE'):
-                df = pd.read_csv(io.StringIO(r.text))
-                df.columns = ['date', sid]
-                df['date'] = pd.to_datetime(df['date'])
-                df[sid] = pd.to_numeric(df[sid], errors='coerce')
-                return sid, df.set_index('date')[sid]
-            last = r.status_code
+            s, last = fetch(sid)
+            if s is not None:
+                return sid, s
         except Exception as e:
             last = repr(e)
         # FRED answers 403/429 when a runner sends too many requests: back off longer
         time.sleep((10 if last in (403, 429) else 2) + 5 * k)
     print('FAILED', sid, last); return sid, None
 if __name__ == '__main__':
+    print('    source:', 'FRED API (FRED_API_KEY)' if KEY else 'fredgraph.csv (no key)')
     out = {}
     with cf.ThreadPoolExecutor(2) as ex:
         for sid, s in ex.map(get, SERIES):
