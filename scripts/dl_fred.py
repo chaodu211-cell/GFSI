@@ -20,7 +20,8 @@ SERIES = [
  'STLFSI4','NFCI','ANFCI','KCFSI',
 ]
 def get(sid):
-    for k in range(4):
+    last = None
+    for k in range(5):
         try:
             r = requests.get(f'https://fred.stlouisfed.org/graph/fredgraph.csv?id={sid}', timeout=60)
             if r.status_code == 200 and r.text[:4] in ('obse', 'DATE'):
@@ -32,11 +33,12 @@ def get(sid):
             last = r.status_code
         except Exception as e:
             last = repr(e)
-        time.sleep(2 + 3 * k)
+        # FRED answers 403/429 when a runner sends too many requests: back off longer
+        time.sleep((10 if last in (403, 429) else 2) + 5 * k)
     print('FAILED', sid, last); return sid, None
 if __name__ == '__main__':
     out = {}
-    with cf.ThreadPoolExecutor(6) as ex:
+    with cf.ThreadPoolExecutor(2) as ex:
         for sid, s in ex.map(get, SERIES):
             if s is not None:
                 out[sid] = s
