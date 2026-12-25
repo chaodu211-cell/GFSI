@@ -1,0 +1,60 @@
+{
+ "through": "2026-12-24",
+ "date": "2026-12-24",
+ "nasdaq": 25187.2,
+ "dd": -8.7,
+ "r20": 6.8,
+ "top": {
+  "fired": false,
+  "last": "2026-10-12",
+  "hold_left": 0,
+  "breadth": {
+   "fired": false,
+   "high": false,
+   "qqq_dd": -10.4,
+   "weak": 61.8,
+   "days": 0
+  },
+  "rate": {
+   "fired": false,
+   "near": false,
+   "fragility": 58.5,
+   "y2_63": -0.02,
+   "days": 0,
+   "cool_left": 0
+  },
+  "aspects": {
+   "利率": 48.0,
+   "宽度": 81.0,
+   "领涨": 43.0,
+   "信用": 72.0,
+   "波动": 25.0,
+   "期权情绪": 68.0,
+   "过热": 24.0,
+   "宏观冲击": 52.0
+  }
+ },
+ "bottom": {
+  "fired": false,
+  "again": false,
+  "votes": 2,
+  "today": {
+   "gfsi": 24.0,
+   "below20": 36.3,
+   "cor3m": 16.0
+  },
+  "high10": {
+   "gfsi": 68.0,
+   "below20": 83.0,
+   "cor3m": 90.2
+  },
+  "r20": 6.8,
+  "rising": true,
+  "last": "2026-11-20",
+  "last_kind": "再报底",
+  "last_close": 22617.7,
+  "last_age": 23,
+  "last_hit": "2026-11-20",
+  "cool_left": 28
+ }
+}

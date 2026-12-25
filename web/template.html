@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GFSI 顶底预警</title>
+<meta name="description" content="纳斯达克的顶、底预警：走势图和预警机制。每天收盘后更新。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M1 12h12L7 1z' fill='%2341a3e9'/%3E%3C/svg%3E">
+<style>
+[[css]]
+</style>
+</head>
+<body>
+<header class="band"><div class="in">
+<h1>[[headline]]</h1>
+<p class="lead">[[lead]]</p>
+<div class="tabs" role="group" aria-label="时间范围">
+<button data-y="1">近 1 年</button><button data-y="3">近 3 年</button><button data-y="8">近 8 年</button><button id="all" data-y="0">2007 年起</button>
+</div>
+<div class="plot"><svg id="chart" tabindex="0" role="img" aria-label="五幅共用时间轴的走势：纳斯达克综合指数和顶、底信号，GFSI 三年分位，底部第二高的量表，宽度背离分，脆弱度。左右方向键逐日查看。"></svg><div id="tip"></div></div>
+<div class="key">
+<span><svg viewBox="0 0 14 14"><path d="M1 2h12L7 13z" fill="#f2527f"/></svg>顶：一段的第一天</span>
+<span><svg viewBox="0 0 14 14"><path d="M3 7h8" stroke="#f2527f" stroke-width="5" stroke-linecap="round"/></svg>顶亮着的日子</span>
+<span><svg viewBox="0 0 14 14"><path d="M1 12h12L7 1z" fill="#41a3e9"/></svg>底</span>
+<span><svg viewBox="0 0 14 14"><path d="M2 11.5h10L7 2.5z" fill="#0a2540" stroke="#8fd3ff" stroke-width="2"/></svg>再报底</span>
+<span>底从 2009 年起算，更早的数据凑不齐三年分位</span>
+</div>
+</div></header>
+
+<main>
+<section class="band lift"><div class="in">
+<h2>预警机制</h2>
+<p class="lead">只有两种信号：底和顶。每天收盘后用当天为止的数据算一次，「现在」一列是最近一个收盘的读数。</p>
+<div class="two">
+<div><h3><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M1 12h12L7 1z" fill="#41a3e9"/></svg>底：恐慌够广，指数急跌，长期趋势没坏</h3>
+[[bottom]]
+<p class="note">全部成立才报。200 日线往下走时不报，但那一轮照样算进冷却，免得熊市里反复抄底。</p></div>
+<div><h3><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 11.5h10L7 2.5z" fill="#103457" stroke="#8fd3ff" stroke-width="2"/></svg>再报底：报过以后跌得更深，GFSI 也到了高位</h3>
+[[again]]
+<p class="note">全部成立就在冷却期里再报一次，冷却从这天重新数，之后还可以再报。2009 年以来报过：[[n_again]]。</p></div>
+<div><h3><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M1 2h12L7 13z" fill="#f2527f"/></svg>顶，来路一：宽度背离</h3>
+<p>指数在高点，多数股票却已经掉队。</p>
+[[breadth]]
+<p class="note">第 4 天起亮灯，之后每个还成立的日子都算亮。图上相隔不超过 30 个交易日的亮灯画成一段。</p></div>
+<div><h3><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M1 2h12L7 13z" fill="#f2527f"/></svg>顶，来路二：利率急升</h3>
+<p>指数在高点，市场脆弱，短端利率又升得快。</p>
+[[rate]]
+<p class="note">两种来路有一种成立就是顶。</p></div>
+</div>
+
+<h2 class="gap">几个读数是什么</h2>
+<dl>
+<div><dt>GFSI 三年分位</dt><dd>美银全球金融压力指数没有免费的实时数据，这里用 31 项免费行情近似：各类资产的波动率、信用利差、避险需求和资金流，每项换成离自己历史均值几个标准差，再平均。分位是今天的读数高于过去三年里多少比例的日子。</dd></div>
+<div><dt>跌破 20 日线的成分股</dt><dd>标普 500 成分股里，收盘低于自己 20 日均线的占比。到 80% 说明抛售已经不分好坏。</dd></div>
+<div><dt>隐含相关性三年分位</dt><dd>Cboe 的 COR3M：期权市场预计未来三个月大盘股会多大程度同涨同跌。恐慌时大家一起卖，它会升高。分位也是和过去三年比。</dd></div>
+<div><dt>宽度背离分</dt><dd>六项的平均：[[weak_items]]。每项只和过去五年里 QQQ 同样在高点 2% 以内的日子比，越弱分越高。</dd></div>
+<div><dt>脆弱度</dt><dd>八个方面等权平均，再和过去十年里同样在高点附近的日子比出分位。现在各方面的分数：[[aspects]]。</dd></div>
+<div><dt>第二高的量表</dt><dd>图上第三幅。三个底部量表里近 10 天最高值排第二的那个，它到 80 就等于有两个量表到了门槛。</dd></div>
+</dl>
+
+<h2 class="gap">放进策略以后怎么用</h2>
+<ul>
+<li>底和再报底：Exeter 和 Exeter-River 都换成 4 倍敞口的抄底仓位，持有 53 个交易日，再报会重新数天数。</li>
+<li>顶：清仓 14 个交易日，每个亮灯日重新数。和底撞上时以底为先。</li>
+<li>信号在当天收盘后算出，策略在下一个收盘成交。</li>
+</ul>
+
+<h2 class="gap">用之前要知道的</h2>
+<ul>
+<li>规则都是看过历史才定的，[[frozen]] 及以前的信号是回算。之后每出一个新信号只追加、不改、不删，真正的检验从那以后开始。</li>
+<li>底可能报早。2020 年 2 月 27 日报过以后，纳斯达克又跌了两成才见底，再报底就是为这种情况加的，但 2009 年以来只用上过三次。</li>
+<li>顶可能报早，也可能是假的。亮了以后指数继续涨一成以上的情况出现过不止一次。</li>
+</ul>
+<p class="note">数据：Cboe、美联储 FRED、欧洲央行、STOXX、OFR、iShares、SSGA、Yahoo Finance 等。仅供研究，不构成投资建议。</p>
+</div></section>
+</main>
+<script type="application/json" id="data">[[data]]</script>
+<script>
+{
+const D=JSON.parse(document.getElementById('data').textContent),svg=document.getElementById('chart'),tip=document.getElementById('tip'),NS='http://www.w3.org/2000/svg',N=D.d.length,day=864e5;
+const iso=i=>{const s=D.d[i]+'';return s.slice(0,4)+'-'+s.slice(4,6)+'-'+s.slice(6)},ms=D.d.map((_,i)=>Date.parse(iso(i)+'T00:00:00Z'));
+// 顶亮着的日子并成段，段首画三角
+const lit=new Map(D.sig.filter(s=>!s[1]).map(s=>[s[0],s[2]])),marks=D.sig.filter(s=>s[1]).map(s=>({i:s[0],k:s[1],t:s[1]===2?'再报底':'报底'}));
+let seg=null;for(const i of lit.keys()){if(seg&&i-seg.end<=D.gap){seg.end=i;seg.n++}else marks.push(seg={i,k:0,end:i,n:1})}
+let from=0,geo=null,cur=-1;
+const el=(t,a,p,txt)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;(p||svg).appendChild(e);return e};
+const first=t=>{let a=0,b=N-1;while(a<b){const m=a+b>>1;ms[m]<t?a=m+1:b=m}return a};
+const sub={fill:'#c3d2e3','font-size':14},tick={fill:'#8ea6bf','font-size':13};
+function draw(){
+  const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;svg.textContent='';
+  const L=4,R=W-48,wide=W>560,a=ms[from],z=ms[N-1],x=t=>L+(t-a)/(z-a)*(R-L),yrs=(z-a)/day/365.25,y1=22,b1=H*.48,gap=36,h=(H-26-b1-4*gap)/4;
+  const path=(v,Y)=>{let s='',pen=0;for(let i=from;i<N;i++){if(v[i]==null){pen=0;continue}s+=(pen?'L':'M')+x(ms[i]).toFixed(1)+' '+Y(v[i]).toFixed(1);pen=1}return s};
+  const px=D.n.slice(from),lo=Math.log(Math.min(...px)),hi=Math.log(Math.max(...px)),Y1=v=>b1-24-(Math.log(v)-lo)/(hi-lo)*(b1-48-y1-20);
+  const ticks=[],d0=new Date(a);
+  if(yrs<2){const st=wide?2:3;for(let m=d0.getUTCMonth()+1;;m++){const t=Date.UTC(d0.getUTCFullYear(),m,1);if(t>z)break;const q=new Date(t);if(q.getUTCMonth()%st===0)ticks.push([t,q.getUTCMonth()?q.getUTCMonth()+1+' 月':q.getUTCFullYear()+''])}}
+  else{const st=yrs<9?(wide||yrs<4?1:2):(wide?2:5);for(let y=d0.getUTCFullYear()+1;Date.UTC(y,0,1)<=z;y++)if(y%st===0)ticks.push([Date.UTC(y,0,1),y+''])}
+  for(const[t,s]of ticks){el('line',{x1:x(t),x2:x(t),y1,y2:H-26,stroke:'#17395c'});if(x(t)<R-16)el('text',{x:Math.max(L,x(t)),y:H-6,'text-anchor':x(t)<20?'start':'middle',...tick},0,s)}
+  let gr=[1500,2000,3000,5000,7000,10000,15000,20000,25000,30000].filter(v=>v>Math.exp(lo)&&v<Math.exp(hi));while(gr.length>5)gr=gr.filter((_,i)=>(gr.length-1-i)%2===0);
+  for(const v of gr){el('line',{x1:L,x2:R,y1:Y1(v),y2:Y1(v),stroke:'#24466a'});el('text',{x:R+6,y:Y1(v)+4,...tick},0,v>=1e4?v/1e3+'K':v.toLocaleString('en-US'))}
+  el('text',{x:L,y:13,...sub},0,'纳斯达克综合指数（对数刻度）');
+  el('path',{d:path(D.n,Y1),fill:'none',stroke:'#fff','stroke-width':yrs>8.5?1.4:2,'stroke-linejoin':'round','stroke-linecap':'round'});
+  el('path',{d:[...lit.keys()].filter(i=>i>=from).map(i=>`M${x(ms[i]).toFixed(1)} ${Y1(D.n[i]).toFixed(1)}h.01`).join(''),stroke:'#f2527f','stroke-width':yrs>8.5?5:7,'stroke-linecap':'round'});
+  for(const s of marks)if(s.i>=from)el('path',{d:s.k?'M-7 6h14L0-7z':'M-7-6h14L0 7z',transform:`translate(${x(ms[s.i])} ${Y1(D.n[s.i])+(s.k?15:-15)})`,...(s.k===2?{fill:'#0a2540',stroke:'#8fd3ff','stroke-width':2.2}:{fill:s.k?'#41a3e9':'#f2527f',stroke:'#0a2540','stroke-width':1.6})});
+  [['g','GFSI 三年分位'+(wide?'，到 85 是再报底的条件之一':''),'#8fd3ff'],['s','底部：第二高的量表'+(wide?'，到 80 就有两票':''),'#41a3e9'],['w','顶部：宽度背离分'+(wide?'。只画 QQQ 离高点 2% 以内的日子':''),'#f2527f'],['f','顶部：脆弱度'+(wide?'。只画纳指离高点 3% 以内的日子':''),'#c792ea']].forEach(([k,name,c],j)=>{
+    const y=b1+gap+j*(h+gap),b=y+h,Y=v=>b-v/100*h,g=D.line[k];
+    el('text',{x:L,y:y-8,...sub},0,name);el('line',{x1:L,x2:R,y1:b,y2:b,stroke:'#24466a'});
+    el('path',{d:path(D[k],Y),fill:'none',stroke:c,'stroke-width':yrs>8.5?1.1:1.8,'stroke-linejoin':'round','stroke-linecap':'round'});
+    el('line',{x1:L,x2:R,y1:Y(g),y2:Y(g),stroke:'#c3d2e3','stroke-width':1.2,'stroke-dasharray':'6 4'});el('text',{x:R+6,y:Y(g)+4,...tick,fill:'#c3d2e3'},0,g)});
+  const hair=el('line',{y1,y2:H-26,stroke:'#8fd3ff',visibility:'hidden'}),dot=el('circle',{r:4,fill:'#fff',stroke:'#0a2540','stroke-width':2,visibility:'hidden'});
+  geo={x,Y1,hair,dot,W,a,z,L,R};if(cur>=from)show(cur)
+}
+function show(i){
+  cur=i;const{x,Y1,hair,dot,W}=geo,X=x(ms[i]),p=(v,d=1,u='')=>v==null?'—':(v/d).toFixed(d>10?2:d>1?1:0).replace('-','−')+u;
+  hair.setAttribute('x1',X);hair.setAttribute('x2',X);dot.setAttribute('cx',X);dot.setAttribute('cy',Y1(D.n[i]));hair.setAttribute('visibility','visible');dot.setAttribute('visibility','visible');
+  tip.textContent='';const add=(k,v)=>{const r=document.createElement('div'),s=document.createElement('span'),b=document.createElement('b');s.textContent=k;b.textContent=v;r.append(s,b);tip.append(r)};
+  const head=document.createElement('b');head.textContent=iso(i)+marks.filter(s=>s.k&&s.i===i).map(s=>'　'+s.t).join('')+(lit.has(i)?'　顶（'+lit.get(i).replace('宽度','宽度背离').replace('利率','利率急升')+'）':'');tip.append(head);
+  add('纳斯达克',D.n[i].toLocaleString('en-US'));add('离一年高点',p(D.h[i],10,'%'));add('20 日涨跌',p(D.r[i],10,'%'));add('GFSI 分位',p(D.g[i]));add('跌破 20 日线',p(D.b[i],1,'%'));add('隐含相关性分位',p(D.c[i]));add('QQQ 离高点',p(D.q[i],10,'%'));add('宽度背离分',p(D.w[i]));add('脆弱度',p(D.f[i]));add('2 年期 63 日变化',p(D.y[i],100));
+  tip.style.display='block';const w=tip.offsetWidth;tip.style.left=Math.max(4,Math.min(W-w-4,X>W/2?X-w-14:X+14))+'px';tip.style.top='28px'
+}
+const hide=()=>{cur=-1;tip.style.display='none';if(geo){geo.hair.setAttribute('visibility','hidden');geo.dot.setAttribute('visibility','hidden')}};
+svg.addEventListener('pointermove',e=>{const r=svg.getBoundingClientRect(),t=geo.a+(e.clientX-r.left-geo.L)/(geo.R-geo.L)*(geo.z-geo.a);let i=Math.max(from,first(t));if(i>from&&t-ms[i-1]<ms[i]-t)i--;show(i)});
+svg.addEventListener('pointerleave',hide);svg.addEventListener('blur',hide);
+svg.addEventListener('keydown',e=>{const k={ArrowLeft:-1,ArrowRight:1}[e.key];if(!k)return;e.preventDefault();show(Math.min(N-1,Math.max(from,(cur<0?N-1:cur)+k)))});
+const btn=[...document.querySelectorAll('.tabs button')],pick=b=>{btn.forEach(q=>q.setAttribute('aria-pressed',q===b));const y=+b.dataset.y;from=y?first(ms[N-1]-y*365.25*day):0;hide();draw()};
+btn.forEach(b=>b.addEventListener('click',()=>pick(b)));
+new ResizeObserver(draw).observe(svg);pick(document.getElementById('all'));
+}
+</script>
+</body>
+</html>
