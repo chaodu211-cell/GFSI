@@ -18,6 +18,8 @@
 <button data-y="1">近 1 年</button><button data-y="3">近 3 年</button><button data-y="8">近 8 年</button><button id="all" data-y="0">2007 年起</button>
 </div>
 <div class="plot"><svg id="chart" tabindex="0" role="img" aria-label="五幅共用时间轴的走势：纳斯达克综合指数和顶、底信号，GFSI 三年分位，底部第二高的量表，宽度背离分，脆弱度。左右方向键逐日查看。"></svg><div id="tip"></div></div>
+<div id="brush"><svg aria-hidden="true" preserveAspectRatio="none"></svg><div id="win"></div><div class="grip" role="slider" tabindex="0" aria-label="开始日期"></div><div class="grip" role="slider" tabindex="0" aria-label="结束日期"></div></div>
+<p id="span"></p>
 <div class="key">
 <span><svg viewBox="0 0 14 14"><path d="M1 2h12L7 13z" fill="#f2527f"/></svg>顶：一段的第一天</span>
 <span><svg viewBox="0 0 14 14"><path d="M3 7h8" stroke="#f2527f" stroke-width="5" stroke-linecap="round"/></svg>顶亮着的日子</span>
@@ -82,32 +84,34 @@ const iso=i=>{const s=D.d[i]+'';return s.slice(0,4)+'-'+s.slice(4,6)+'-'+s.slice
 // 顶亮着的日子并成段，段首画三角
 const lit=new Map(D.sig.filter(s=>!s[1]).map(s=>[s[0],s[2]])),marks=D.sig.filter(s=>s[1]).map(s=>({i:s[0],k:s[1],t:s[1]===2?'再报底':'报底'}));
 let seg=null;for(const i of lit.keys()){if(seg&&i-seg.end<=D.gap){seg.end=i;seg.n++}else marks.push(seg={i,k:0,end:i,n:1})}
-let from=0,geo=null,cur=-1;
+let from=0,to=N-1,geo=null,cur=-1;
 const el=(t,a,p,txt)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;(p||svg).appendChild(e);return e};
 const first=t=>{let a=0,b=N-1;while(a<b){const m=a+b>>1;ms[m]<t?a=m+1:b=m}return a};
 const sub={fill:'#c3d2e3','font-size':14},tick={fill:'#8ea6bf','font-size':13};
 function draw(){
   const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;svg.textContent='';
-  const L=4,R=W-48,wide=W>560,a=ms[from],z=ms[N-1],x=t=>L+(t-a)/(z-a)*(R-L),yrs=(z-a)/day/365.25,y1=22,b1=H*.48,gap=36,h=(H-26-b1-4*gap)/4;
-  const path=(v,Y)=>{let s='',pen=0;for(let i=from;i<N;i++){if(v[i]==null){pen=0;continue}s+=(pen?'L':'M')+x(ms[i]).toFixed(1)+' '+Y(v[i]).toFixed(1);pen=1}return s};
-  const px=D.n.slice(from),lo=Math.log(Math.min(...px)),hi=Math.log(Math.max(...px)),Y1=v=>b1-24-(Math.log(v)-lo)/(hi-lo)*(b1-48-y1-20);
+  const L=4,R=W-48,wide=W>560,a=ms[from],z=ms[to],x=t=>L+(t-a)/(z-a)*(R-L),yrs=(z-a)/day/365.25,y1=22,b1=H*.48,gap=36,h=(H-26-b1-4*gap)/4;
+  const path=(v,Y)=>{let s='',pen=0;for(let i=from;i<=to;i++){if(v[i]==null){pen=0;continue}s+=(pen?'L':'M')+x(ms[i]).toFixed(1)+' '+Y(v[i]).toFixed(1);pen=1}return s};
+  const px=D.n.slice(from,to+1),lo=Math.log(Math.min(...px)),hi=Math.log(Math.max(...px)),Y1=v=>b1-24-(Math.log(v)-lo)/(hi-lo)*(b1-48-y1-20);
   const ticks=[],d0=new Date(a);
-  if(yrs<2){const st=wide?2:3;for(let m=d0.getUTCMonth()+1;;m++){const t=Date.UTC(d0.getUTCFullYear(),m,1);if(t>z)break;const q=new Date(t);if(q.getUTCMonth()%st===0)ticks.push([t,q.getUTCMonth()?q.getUTCMonth()+1+' 月':q.getUTCFullYear()+''])}}
+  if(yrs<.3){const st=Math.ceil((to-from)/(wide?8:4));for(let i=from+st;i<=to;i+=st){const q=new Date(ms[i]);ticks.push([ms[i],q.getUTCMonth()+1+'/'+q.getUTCDate()])}}
+  else if(yrs<2){const st=yrs<.8?1:wide?2:3;for(let m=d0.getUTCMonth()+1;;m++){const t=Date.UTC(d0.getUTCFullYear(),m,1);if(t>z)break;const q=new Date(t);if(q.getUTCMonth()%st===0)ticks.push([t,q.getUTCMonth()?q.getUTCMonth()+1+' 月':q.getUTCFullYear()+''])}}
   else{const st=yrs<9?(wide||yrs<4?1:2):(wide?2:5);for(let y=d0.getUTCFullYear()+1;Date.UTC(y,0,1)<=z;y++)if(y%st===0)ticks.push([Date.UTC(y,0,1),y+''])}
   for(const[t,s]of ticks){el('line',{x1:x(t),x2:x(t),y1,y2:H-26,stroke:'#17395c'});if(x(t)<R-16)el('text',{x:Math.max(L,x(t)),y:H-6,'text-anchor':x(t)<20?'start':'middle',...tick},0,s)}
   let gr=[1500,2000,3000,5000,7000,10000,15000,20000,25000,30000].filter(v=>v>Math.exp(lo)&&v<Math.exp(hi));while(gr.length>5)gr=gr.filter((_,i)=>(gr.length-1-i)%2===0);
-  for(const v of gr){el('line',{x1:L,x2:R,y1:Y1(v),y2:Y1(v),stroke:'#24466a'});el('text',{x:R+6,y:Y1(v)+4,...tick},0,v>=1e4?v/1e3+'K':v.toLocaleString('en-US'))}
+  if(gr.length<3){const u=(Math.exp(hi)-Math.exp(lo))/4,e=10**Math.floor(Math.log10(u)),st=[1,2,5,10].map(k=>k*e).find(k=>k>=u);gr=[];for(let v=Math.ceil(Math.exp(lo)/st)*st;v<Math.exp(hi);v+=st)gr.push(v)}
+  for(const v of gr){el('line',{x1:L,x2:R,y1:Y1(v),y2:Y1(v),stroke:'#24466a'});el('text',{x:R+6,y:Y1(v)+4,...tick},0,v>=1e4&&v%1e3===0?v/1e3+'K':v.toLocaleString('en-US'))}
   el('text',{x:L,y:13,...sub},0,'纳斯达克综合指数（对数刻度）');
   el('path',{d:path(D.n,Y1),fill:'none',stroke:'#fff','stroke-width':yrs>8.5?1.4:2,'stroke-linejoin':'round','stroke-linecap':'round'});
-  el('path',{d:[...lit.keys()].filter(i=>i>=from).map(i=>`M${x(ms[i]).toFixed(1)} ${Y1(D.n[i]).toFixed(1)}h.01`).join(''),stroke:'#f2527f','stroke-width':yrs>8.5?5:7,'stroke-linecap':'round'});
-  for(const s of marks)if(s.i>=from)el('path',{d:s.k?'M-7 6h14L0-7z':'M-7-6h14L0 7z',transform:`translate(${x(ms[s.i])} ${Y1(D.n[s.i])+(s.k?15:-15)})`,...(s.k===2?{fill:'#0a2540',stroke:'#8fd3ff','stroke-width':2.2}:{fill:s.k?'#41a3e9':'#f2527f',stroke:'#0a2540','stroke-width':1.6})});
+  el('path',{d:[...lit.keys()].filter(i=>i>=from&&i<=to).map(i=>`M${x(ms[i]).toFixed(1)} ${Y1(D.n[i]).toFixed(1)}h.01`).join(''),stroke:'#f2527f','stroke-width':yrs>8.5?5:7,'stroke-linecap':'round'});
+  for(const s of marks)if(s.i>=from&&s.i<=to)el('path',{d:s.k?'M-7 6h14L0-7z':'M-7-6h14L0 7z',transform:`translate(${x(ms[s.i])} ${Y1(D.n[s.i])+(s.k?15:-15)})`,...(s.k===2?{fill:'#0a2540',stroke:'#8fd3ff','stroke-width':2.2}:{fill:s.k?'#41a3e9':'#f2527f',stroke:'#0a2540','stroke-width':1.6})});
   [['g','GFSI 三年分位'+(wide?'，到 85 是再报底的条件之一':''),'#8fd3ff'],['s','底部：第二高的量表'+(wide?'，到 80 就有两票':''),'#41a3e9'],['w','顶部：宽度背离分'+(wide?'。只画 QQQ 离高点 2% 以内的日子':''),'#f2527f'],['f','顶部：脆弱度'+(wide?'。只画纳指离高点 3% 以内的日子':''),'#c792ea']].forEach(([k,name,c],j)=>{
     const y=b1+gap+j*(h+gap),b=y+h,Y=v=>b-v/100*h,g=D.line[k];
     el('text',{x:L,y:y-8,...sub},0,name);el('line',{x1:L,x2:R,y1:b,y2:b,stroke:'#24466a'});
     el('path',{d:path(D[k],Y),fill:'none',stroke:c,'stroke-width':yrs>8.5?1.1:1.8,'stroke-linejoin':'round','stroke-linecap':'round'});
     el('line',{x1:L,x2:R,y1:Y(g),y2:Y(g),stroke:'#c3d2e3','stroke-width':1.2,'stroke-dasharray':'6 4'});el('text',{x:R+6,y:Y(g)+4,...tick,fill:'#c3d2e3'},0,g)});
   const hair=el('line',{y1,y2:H-26,stroke:'#8fd3ff',visibility:'hidden'}),dot=el('circle',{r:4,fill:'#fff',stroke:'#0a2540','stroke-width':2,visibility:'hidden'});
-  geo={x,Y1,hair,dot,W,a,z,L,R};if(cur>=from)show(cur)
+  geo={x,Y1,hair,dot,W,a,z,L,R};if(cur>=from&&cur<=to)show(cur)
 }
 function show(i){
   cur=i;const{x,Y1,hair,dot,W}=geo,X=x(ms[i]),p=(v,d=1,u='')=>v==null?'—':(v/d).toFixed(d>10?2:d>1?1:0).replace('-','−')+u;
@@ -118,12 +122,39 @@ function show(i){
   tip.style.display='block';const w=tip.offsetWidth;tip.style.left=Math.max(4,Math.min(W-w-4,X>W/2?X-w-14:X+14))+'px';tip.style.top='28px'
 }
 const hide=()=>{cur=-1;tip.style.display='none';if(geo){geo.hair.setAttribute('visibility','hidden');geo.dot.setAttribute('visibility','hidden')}};
-svg.addEventListener('pointermove',e=>{const r=svg.getBoundingClientRect(),t=geo.a+(e.clientX-r.left-geo.L)/(geo.R-geo.L)*(geo.z-geo.a);let i=Math.max(from,first(t));if(i>from&&t-ms[i-1]<ms[i]-t)i--;show(i)});
+svg.addEventListener('pointermove',e=>{const r=svg.getBoundingClientRect(),t=geo.a+(e.clientX-r.left-geo.L)/(geo.R-geo.L)*(geo.z-geo.a);let i=Math.min(to,Math.max(from,first(t)));if(i>from&&t-ms[i-1]<ms[i]-t)i--;show(i)});
 svg.addEventListener('pointerleave',hide);svg.addEventListener('blur',hide);
-svg.addEventListener('keydown',e=>{const k={ArrowLeft:-1,ArrowRight:1}[e.key];if(!k)return;e.preventDefault();show(Math.min(N-1,Math.max(from,(cur<0?N-1:cur)+k)))});
-const btn=[...document.querySelectorAll('.tabs button')],pick=b=>{btn.forEach(q=>q.setAttribute('aria-pressed',q===b));const y=+b.dataset.y;from=y?first(ms[N-1]-y*365.25*day):0;hide();draw()};
-btn.forEach(b=>b.addEventListener('click',()=>pick(b)));
-new ResizeObserver(draw).observe(svg);pick(document.getElementById('all'));
+svg.addEventListener('keydown',e=>{const k={ArrowLeft:-1,ArrowRight:1}[e.key];if(!k)return;e.preventDefault();show(Math.min(to,Math.max(from,(cur<0?to:cur)+k)))});
+// 时间滑块：拖两头改起止，拖中间整段平移，点空白处把这一段移过去
+const btn=[...document.querySelectorAll('.tabs button')],brush=document.getElementById('brush'),mini=brush.querySelector('svg'),win=document.getElementById('win'),grip=[...brush.querySelectorAll('.grip')],span=document.getElementById('span'),MIN=20;
+const start=b=>+b.dataset.y?first(ms[N-1]-b.dataset.y*365.25*day):0,pos=i=>(ms[i]-ms[0])/(ms[N-1]-ms[0]),near=f=>{const t=ms[0]+f*(ms[N-1]-ms[0]),i=first(t);return i&&t-ms[i-1]<ms[i]-t?i-1:i};
+let wait=0;
+function range(a,b){
+  from=a;to=b;hide();
+  win.style.left=pos(a)*100+'%';win.style.right=(1-pos(b))*100+'%';
+  [[a,0,b-MIN],[b,a+MIN,N-1]].forEach(([v,lo,hi],j)=>{const g=grip[j];g.style.left=pos(v)*100+'%';g.setAttribute('aria-valuemin',lo);g.setAttribute('aria-valuemax',hi);g.setAttribute('aria-valuenow',v);g.setAttribute('aria-valuetext',iso(v))});
+  span.textContent=iso(a)+' 至 '+iso(b);
+  btn.forEach(q=>q.setAttribute('aria-pressed',b===N-1&&a===start(q)));
+  if(!wait)wait=requestAnimationFrame(()=>{wait=0;draw()})
+}
+const setA=i=>range(Math.max(0,Math.min(to-MIN,i)),to),setB=i=>range(from,Math.min(N-1,Math.max(from+MIN,i)));
+// 平移时按日历天数保持宽度，两端碰到边就停
+function slide(f,w){f=Math.max(0,Math.min(1-w,f));let a=near(f),b=near(f+w);if(b-a<MIN){if(a+MIN<N)b=a+MIN;else a=b-MIN}range(a,b)}
+{const l=D.n.map(Math.log),lo=Math.min(...l),hi=Math.max(...l);mini.setAttribute('viewBox','0 0 1000 100');let s='';for(let i=0;i<N;i+=i+4<N?4:Math.max(1,N-1-i))s+=(s?'L':'M')+(pos(i)*1000).toFixed(1)+' '+(92-(l[i]-lo)/(hi-lo)*80).toFixed(1);
+el('path',{d:s+'L1000 100L0 100Z',fill:'#1d4469'},mini);el('path',{d:s,fill:'none',stroke:'#8ea6bf','stroke-width':1.3,'vector-effect':'non-scaling-stroke'},mini)}
+let drag=null;
+const frac=e=>{const r=brush.getBoundingClientRect();return(e.clientX-r.left)/r.width};
+brush.addEventListener('pointerdown',e=>{
+  if(e.button)return;const f=frac(e),px=brush.clientWidth,da=Math.abs(f-pos(from))*px,db=Math.abs(f-pos(to))*px,w=pos(to)-pos(from),reach=Math.max(8,Math.min(18,w*px/3)),inside=f>pos(from)&&f<pos(to);
+  const hit=d=>d<=(inside?reach:18);let mode=da<=db?(hit(da)?'a':''):(hit(db)?'b':'');
+  if(!mode){mode='m';if(!inside)slide(f-w/2,w)}
+  drag={mode,w,off:f-pos(mode==='b'?to:from)};brush.setPointerCapture(e.pointerId);brush.classList.add('on');
+  if(mode!=='m')grip[+(mode==='b')].focus({preventScroll:true});e.preventDefault()});
+brush.addEventListener('pointermove',e=>{if(!drag)return;const f=frac(e)-drag.off;if(drag.mode==='m')slide(f,drag.w);else(drag.mode==='a'?setA:setB)(near(Math.max(0,Math.min(1,f))))});
+for(const t of['pointerup','pointercancel','lostpointercapture'])brush.addEventListener(t,()=>{drag=null;brush.classList.remove('on')});
+grip.forEach((g,j)=>g.addEventListener('keydown',e=>{const k={ArrowLeft:-5,ArrowDown:-5,ArrowRight:5,ArrowUp:5,PageDown:-63,PageUp:63,Home:-N,End:N}[e.key];if(!k)return;e.preventDefault();j?setB(to+k):setA(from+k)}));
+btn.forEach(b=>b.addEventListener('click',()=>range(start(b),N-1)));
+new ResizeObserver(draw).observe(svg);range(0,N-1);
 }
 </script>
 </body>
