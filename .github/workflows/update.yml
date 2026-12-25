@@ -44,17 +44,22 @@ jobs:
         with:
           repository: ${{ github.repository_owner }}/best-weights
           path: siblings/best-weights
-      - uses: actions/cache@v4         # 原始行情只放缓存，不进仓库
+      - uses: actions/cache/restore@v4   # 原始行情只放缓存，不进仓库
         if: github.event_name != 'push'
         with:
           path: data/raw
-          key: raw-${{ github.run_id }}
+          key: raw-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: raw-
       - name: Download free data and rebuild
         if: github.event_name != 'push'
         env:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
         run: python run.py daily
+      - uses: actions/cache/save@v4      # 算失败也留下已下载的，下次有旧文件可用
+        if: always() && github.event_name != 'push'
+        with:
+          path: data/raw
+          key: raw-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Commit refreshed results
         if: github.event_name != 'push'
         run: |

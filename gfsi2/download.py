@@ -237,7 +237,8 @@ def stocks():
 
 
 def run(skip_slow=False):
-    """全部下载；返回失败清单。"""
+    """全部下载，失败的再补一轮；返回失败清单。"""
+    import openpyxl, pdfplumber  # noqa: E401,F401  先在主线程加载：两个线程同时首次加载会撞车
     RAW.mkdir(parents=True, exist_ok=True)
     CACHE.mkdir(parents=True, exist_ok=True)
     jobs = [(yahoo, s) for s in YAHOO] + [(cboe, s) for s in CBOE] + [(ecb, s) for s in ECB] + [(file, s) for s in FILES]
@@ -252,6 +253,13 @@ def run(skip_slow=False):
             try:
                 f.result()
             except Exception as e:  # noqa: BLE001  任何一个来源坏了都不应拖垮全部
-                bad.append(f"{todo[f].strip()}：{str(e)[:120]}")
+                bad.append((todo[f], str(e)[:120]))
+    calls, again, bad = {f"{f.__name__} {a or ''}": (f, a) for f, a in jobs + [(fred, s) for s in FRED]}, bad, []
+    for name, _ in again:
+        f, a = calls[name]
+        try:
+            f(a) if a is not None else f()
+        except Exception as e:  # noqa: BLE001
+            bad.append(f"{name.strip()}：{str(e)[:120]}")
     print(f"下载 {len(todo)} 项，用时 {time.time() - t0:.0f} 秒，失败 {len(bad)} 项" + ("：\n  " + "\n  ".join(bad) if bad else ""))
     return bad
