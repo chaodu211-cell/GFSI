@@ -1,9 +1,9 @@
 {
- "through": "2026-12-29",
- "date": "2026-12-29",
- "nasdaq": 24936.3,
- "dd": -9.7,
- "r20": 1.9,
+ "through": "2026-12-30",
+ "date": "2026-12-30",
+ "nasdaq": 24729.8,
+ "dd": -10.4,
+ "r20": -0.3,
  "top": {
   "fired": false,
   "last": "2026-10-12",
@@ -11,50 +11,50 @@
   "breadth": {
    "fired": false,
    "high": false,
-   "qqq_dd": -11.2,
-   "weak": 64.4,
+   "qqq_dd": -11.9,
+   "weak": 74.6,
    "days": 0
   },
   "rate": {
    "fired": false,
    "near": false,
-   "fragility": 48.7,
-   "y2_63": -0.07,
+   "fragility": 57.2,
+   "y2_63": -0.04,
    "days": 0,
    "cool_left": 0
   },
   "aspects": {
-   "利率": 49.0,
-   "宽度": 82.0,
-   "领涨": 49.0,
-   "信用": 76.0,
-   "波动": 32.0,
+   "利率": 48.0,
+   "宽度": 86.0,
+   "领涨": 55.0,
+   "信用": 73.0,
+   "波动": 48.0,
    "期权情绪": 69.0,
-   "过热": 21.0,
+   "过热": 23.0,
    "宏观冲击": 51.0
   }
  },
  "bottom": {
   "fired": false,
   "again": false,
-  "votes": 2,
+  "votes": 0,
   "today": {
-   "gfsi": 4.0,
-   "below20": 33.9,
-   "cor3m": 12.2
+   "gfsi": 25.0,
+   "below20": 49.2,
+   "cor3m": 16.4
   },
   "high10": {
-   "gfsi": 68.0,
-   "below20": 83.0,
-   "cor3m": 90.2
+   "gfsi": 65.0,
+   "below20": 78.0,
+   "cor3m": 79.7
   },
-  "r20": 1.9,
+  "r20": -0.3,
   "rising": true,
   "last": "2026-11-20",
   "last_kind": "再报底",
   "last_close": 22617.7,
-  "last_age": 25,
+  "last_age": 26,
   "last_hit": "2026-11-20",
-  "cool_left": 26
+  "cool_left": 25
  }
 }
